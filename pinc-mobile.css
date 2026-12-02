@@ -145,3 +145,22 @@ button.btn,.back,.icon-btn{min-height:44px}
  .pinc-mobile-card-table>tbody>tr>td[data-mobile-label="Acolhimento"]::before{display:block;margin-bottom:6px;max-width:none}
  .pinc-mobile-card-table>tbody>tr>td[data-mobile-label="Acolhimento"] .welcome-meta{text-align:left}
 }
+
+/* Drawer lateral mobile, independente do fluxo da página. */
+.pinc-mobile-drawer,.pinc-drawer-overlay{display:none}
+@media(max-width:900px){
+ .app>.sidebar{z-index:70;overflow:visible}
+ .pinc-mobile-bar{min-height:48px}
+ .pinc-mobile-bar strong{text-align:center;font-size:16px}
+ .pinc-mobile-bar button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:#f6f2fc;color:#6327c1}
+ .pinc-mobile-drawer{display:flex;position:fixed;top:0;bottom:0;left:0;width:min(300px,85vw);height:100dvh;flex-direction:column;background:#fff;z-index:72;transform:translateX(-105%);transition:transform .22s ease;visibility:hidden;overflow-y:auto;padding:18px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:12px 0 40px #16122b26}
+ .mobile-open .pinc-mobile-drawer{visibility:visible;transform:translateX(0)}
+ .pinc-drawer-overlay:not([hidden]){display:block;position:fixed;inset:0;width:100%;height:100%;border:0;border-radius:0;background:#17132c66;z-index:71}
+ .pinc-drawer-heading{display:flex;align-items:center;justify-content:space-between;padding:0 5px 16px;border-bottom:1px solid #ece8f3;color:#27223b;font-size:20px}
+ .pinc-drawer-close{width:44px;height:44px;border:0;border-radius:10px;background:#f4f1f8;color:#57446e;font-size:26px}
+ .sidebar .pinc-mobile-drawer .nav{display:flex;flex-direction:column;gap:6px;margin-top:16px;overflow:visible}
+ .sidebar .pinc-mobile-drawer .nav button{justify-content:flex-start;padding:13px 12px;gap:12px;min-height:49px}
+ .sidebar .pinc-mobile-drawer .nav button b{font-size:14px!important}
+ #registros .registry-result{display:block!important;white-space:normal;font-size:12px;color:#55426f}
+ #registryLocationSummary{display:block!important}
+}

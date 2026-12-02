@@ -342,7 +342,7 @@
 <link rel="stylesheet" href="pinc-management-polish.css?v=20261123-5">
 <link rel="stylesheet" href="pinc-navigation.css?v=20261123-profile-1">
 <link rel="stylesheet" href="pinc-access-editor.css?v=20261123-users-1">
-<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-2">
+<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-3">
 </head><body>
 <div class="app">
 <aside class="sidebar">
@@ -434,6 +434,7 @@
     <div class="card kpi"><small>Presentes no Dia 2</small><strong id="day2PresentCount">0</strong><span>efetivos confirmados</span></div>
     <div class="card kpi"><small>Pendentes</small><strong id="pendingAttendanceCount">0</strong><span>confirmações ainda não realizadas</span></div>
   </div>
+  <div class="card panel" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><strong id="registryLocationSummary" style="font-size:13px">Colaboradores da localidade</strong><button type="button" class="btn secondary" onclick="resetRegistryFilters();renderAbs();refreshRegistryOnline()">Atualizar colaboradores</button></div>
   <div class="card panel registry-day-guide">
     <div class="registry-day-guide-icon" aria-hidden="true">✓</div>
     <div><strong>Presença por dia</strong><p>Marque cada colaborador como <b>Presente</b>, <b>Ausente</b> ou <b>Pendente</b> em cada dia. A marcação do Dia 1 não preenche automaticamente o Dia 2. Presenças já registradas anteriormente são preservadas como referência do Dia 1.</p></div>
@@ -680,7 +681,7 @@ function localHasAgenda(){const a=S.agenda||{};return !!((a.efetivos?.[1]?.lengt
 function cloudHasAgenda(d){const a=d?.agenda||{};return !!((a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
 function sharedPayload(){return{locations:firestoreSafeGestao(structuredClone(S.locations||[])),reports:firestoreSafeGestao(structuredClone(S.reports||[])),participants:firestoreSafeGestao(structuredClone(S.participants||[])),absents:firestoreSafeGestao(structuredClone(S.absents||[])),updatedAtMillis:Date.now(),updatedBy:'gestao'}}
 function saveLocalSharedSnapshot(){try{const payload=JSON.stringify(S);localStorage.setItem(STORAGE,payload);localStorage.setItem(BACKUP_STORAGE,payload)}catch(e){}}
-function applySharedCore(data){if(!data)return;if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);if(Array.isArray(data.reports))S.reports=structuredClone(data.reports);if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);if(!S.locations.some(l=>l.name===S.currentLocation))S.currentLocation=S.locations[0]?.name||S.currentLocation;try{const auth=window.parent&&window.parent.PINC_AUTH_USER;if(auth?.location&&!isMaster())S.currentLocation=auth.location}catch(e){}ensureLocationStores();if(!S.agendasByLocation[S.currentLocation])S.agendasByLocation[S.currentLocation]=emptyAgenda();if(!S.liveByLocation[S.currentLocation])S.liveByLocation[S.currentLocation]=emptyLive();S.agenda=structuredClone(S.agendasByLocation[S.currentLocation]);S.live=structuredClone(S.liveByLocation[S.currentLocation]);applyLocationAgendaPolicy();lastSharedSignature=sharedSignature();saveLocalSharedSnapshot();renderLocationSelect();renderAgenda();renderAbs();renderReports();renderSettingsLists();}
+function applySharedCore(data){if(!data)return;if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);if(Array.isArray(data.reports))S.reports=structuredClone(data.reports);if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);normalizeParticipantLocations();if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);if(!S.locations.some(l=>l.name===S.currentLocation))S.currentLocation=S.locations[0]?.name||S.currentLocation;try{const auth=window.parent&&window.parent.PINC_AUTH_USER;if(auth?.location&&!isMaster())S.currentLocation=auth.location}catch(e){}ensureLocationStores();if(!S.agendasByLocation[S.currentLocation])S.agendasByLocation[S.currentLocation]=emptyAgenda();if(!S.liveByLocation[S.currentLocation])S.liveByLocation[S.currentLocation]=emptyLive();S.agenda=structuredClone(S.agendasByLocation[S.currentLocation]);S.live=structuredClone(S.liveByLocation[S.currentLocation]);applyLocationAgendaPolicy();lastSharedSignature=sharedSignature();saveLocalSharedSnapshot();renderLocationSelect();renderAgenda();renderAbs();renderReports();renderSettingsLists();}
 async function initSharedCloud(){try{if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');sharedReady=false;await initManagementResets();await syncAccessSnapshotOnInit();let bootstrapParticipants=false;try{const snap=await sharedRef.get(),cloud=snap.exists?snap.data():null;if(cloud)applySharedCore(cloud);else lastSharedSignature=sharedSignature();bootstrapParticipants=!Array.isArray(cloud?.participants)&&(S.participants||[]).length>0}catch(coreErr){console.warn('PINC shared core fallback indisponível',coreErr);lastSharedSignature=sharedSignature()}await loadLocationAgendaFromCloud(S.currentLocation);snapshotCurrentLocationState();sharedReady=true;if(bootstrapParticipants){lastSharedSignature='';scheduleSharedSync()}lastAgendaRealtimeSignature='';scheduleAgendaRealtime();if(sharedUnsub)sharedUnsub();sharedUnsub=sharedRef.onSnapshot(s=>{if(!s.exists)return;const d=s.data(),sig=JSON.stringify({tolerance:S.settings?.tolerance,locations:d.locations,reports:d.reports,participants:Array.isArray(d.participants)?d.participants:S.participants,absents:Array.isArray(d.absents)?d.absents:S.absents,migrations:S._migrations});if(!s.metadata?.hasPendingWrites&&sig!==lastSharedSignature)applySharedCore(d)},e=>console.warn('PINC shared listener',e))}catch(e){console.error('PINC shared init',e);try{if(sharedDb&&sharedAuthUser){sharedReady=true;lastAgendaRealtimeSignature='';scheduleAgendaRealtime()}}catch(_){}}}
 function scheduleSharedSync(){if(!sharedReady||!sharedRef)return;const sig=sharedSignature();if(!sig||sig===lastSharedSignature)return;clearTimeout(sharedSyncTimer);sharedSyncTimer=setTimeout(async()=>{try{const payload=sharedPayload();await sharedRef.set(payload,{merge:true});lastSharedSignature=sharedSignature()}catch(e){console.warn('PINC shared core write',e)}},250)}
 
@@ -785,7 +786,11 @@ const savedReport=stageReport(x,i);if(savedReport)window.PINC_RESET.stampReport(
 function removeStage(i){const x=list()[i];if(!x)return;window.__pendingStageDelete=i;confirmDialog('Excluir etapa',`Deseja excluir a etapa “${x[0]}”?`,'Excluir definitivamente','confirmRemoveStage()',true)}
 function confirmRemoveStage(){const i=window.__pendingStageDelete;if(Number.isInteger(i)&&list()[i]){const removed=list().splice(i,1)[0];if(!persist()){list().splice(i,0,removed);return}renderAgenda()}window.__pendingStageDelete=null;closeModal();successDialog('Etapa excluída','A etapa foi excluída definitivamente.')}
 
-function participantsHere(){const loc=isMaster()?S.currentLocation:managementAuth()?.location;return (S.participants||[]).filter(p=>p.location===loc)}
+function participantLocationKey(value){const k=locationKey(value);if(k==='anp'||k==='anapolis')return 'anapolis';if(k==='gyn'||k==='goiania')return 'goiania';return k}
+function participantsHere(){const loc=participantLocationKey(isMaster()?S.currentLocation:managementAuth()?.location);return loc?(S.participants||[]).filter(p=>participantLocationKey(p.location)===loc):[]}
+function normalizeParticipantLocations(){for(const p of S.participants||[]){const match=(S.locations||[]).find(l=>participantLocationKey(l.name)===participantLocationKey(p.location)||participantLocationKey(l.code)===participantLocationKey(p.location));if(match)p.location=match.name}}
+function resetRegistryFilters(){for(const id of ['registryAudienceFilter','registryStatusFilter'])if(g(id))g(id).value='all';if(g('registrySearch'))g('registrySearch').value=''}
+async function refreshRegistryOnline(){if(!sharedRef){toast('Base online ainda indisponível.');return}try{const snap=await sharedRef.get({source:'server'});if(snap.exists&&!snap.metadata.hasPendingWrites){if(sharedSignature()!==lastSharedSignature){toast('Há alterações locais aguardando sincronização.');return}applySharedCore(snap.data());}renderAbs();toast('Registros da localidade atualizados.')}catch(e){toast('Não foi possível consultar a base online.')}}
 function absentHere(){return participantsHere().filter(p=>!p.present)}
 function syncAbsents(){S.absents=(S.participants||[]).filter(p=>!p.present).map(p=>({name:p.name,matricula:p.matricula||'—',cdc:p.cdc||'—',cdcDescription:p.cdcDescription||p.cdc||'—',manager:p.manager||'Não informado',audience:p.audience||'Efetivos',company:p.company||'—',note:p.note||'',location:p.location||S.currentLocation}))}
 function registrySelectedDay(){return g('registryDay')?.value==='2'?2:1}
@@ -802,6 +807,7 @@ function effectiveParticipantPresence(p){
   if(!p.present&&p.welcomeDone)p.welcomeDone=false;
 }
 function renderAbs(){
+  normalizeParticipantLocations();
   const allRows=participantsHere(),day=registrySelectedDay(),
     query=normalizeHeaderText(g('registrySearch')?.value||''),
     statusFilter=g('registryStatusFilter')?.value||'all';
@@ -833,6 +839,7 @@ function renderAbs(){
   const absent=allRows.filter(p=>statusFor(p)==='absent').length;
   const pending=allRows.filter(p=>attendanceValue(p,1)==null).length+
     eligibleDay2.filter(p=>attendanceValue(p,2)==null).length;
+  if(g('registryLocationSummary'))g('registryLocationSummary').textContent=S.currentLocation+' • '+allRows.length+' colaboradores cadastrados';
   if(g('partCount'))g('partCount').textContent=allRows.length;
   if(g('presentCount'))g('presentCount').textContent=day1Present;
   if(g('day2PresentCount'))g('day2PresentCount').textContent=day2Present;
@@ -1591,7 +1598,7 @@ async function confirmRemovePincDay(){
   finally{pincDaysMutating=false;renderPincDays()}
 }
 function renderLocationSelect(){const auth=managementAuth(),master=isMaster();const locs=master?S.locations:S.locations.filter(l=>l.name===auth.location);if(!master&&auth.location)S.currentLocation=auth.location;if(master&&!locs.some(l=>l.name===S.currentLocation))S.currentLocation=auth.location&&locs.some(l=>l.name===auth.location)?auth.location:(locs[0]?.name||'');topLocation.innerHTML=locs.map(l=>`<option ${l.name===S.currentLocation?'selected':''}>${l.name}</option>`).join('');topLocation.disabled=!master;applyManagementAccessProfile()}
-async function setLocation(v){const auth=managementAuth();if(!isMaster()&&v!==auth.location){toast('Seu perfil '+(managementAuth().profileName||'Hub')+' está vinculado à localidade '+auth.location+'.');renderLocationSelect();return}if(!S.locations.some(l=>l.name===v))return;const previous=S.currentLocation;snapshotCurrentLocationState();loadLocationState(v);lastAgendaRealtimeSignature='';await initManagementResets().catch(e=>console.warn('PINC reset location',e));const cloudLoaded=await loadLocationAgendaFromCloud(v);if(!cloudLoaded&&isGoianiaLocation(v)){S.agenda=structuredClone(S.agendasByLocation[v]||emptyAgenda());applyLocationAgendaPolicy()}snapshotCurrentLocationState();persist({broadcast:false});renderLocationSelect();renderAgenda();renderReports();renderAbs();renderWelcomeStarOptions('');renderPortalRegistrations();renderSettingsLists();pincMonthInitialized=false;cancelEditPincEvent();if(previous!==v)toast('Localidade alterada para '+v+'.')}
+async function setLocation(v){const auth=managementAuth();if(!isMaster()&&v!==auth.location){toast('Seu perfil '+(managementAuth().profileName||'Hub')+' está vinculado à localidade '+auth.location+'.');renderLocationSelect();return}if(!S.locations.some(l=>l.name===v))return;const previous=S.currentLocation;snapshotCurrentLocationState();loadLocationState(v);resetRegistryFilters();renderAbs();lastAgendaRealtimeSignature='';await initManagementResets().catch(e=>console.warn('PINC reset location',e));const cloudLoaded=await loadLocationAgendaFromCloud(v);if(!cloudLoaded&&isGoianiaLocation(v)){S.agenda=structuredClone(S.agendasByLocation[v]||emptyAgenda());applyLocationAgendaPolicy()}snapshotCurrentLocationState();persist({broadcast:false});renderLocationSelect();renderAgenda();renderReports();renderAbs();renderWelcomeStarOptions('');renderPortalRegistrations();renderSettingsLists();pincMonthInitialized=false;cancelEditPincEvent();if(previous!==v)toast('Localidade alterada para '+v+'.')}
 function settingsTrashIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></svg>'}
 function renderSettingsLists(){
   applyManagementAccessProfile();
@@ -1642,5 +1649,5 @@ window.PINC_REFRESH_NOTIFICATION_BADGE=function(count){
   const btn=document.getElementById('pincAdminNotice');if(btn)btn.title=n?n+' avisos não lidos do PINC':'Ver histórico de avisos do PINC';
 };
 renderLocationSelect();applyManagementAccessProfile();window.PINC_PROFILE?.init();hydrateSettings();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);renderAgenda();renderAbs();renderReports();renderSettingsLists();setInterval(renderLiveProgress,1000);setInterval(renderReports,1500);initSharedCloud();initPortalRegistration();initPincDays();setInterval(()=>{if(document.querySelector("#calendario.view.active"))renderPincDays()},60000);
-</script><script src="/pinc-mobile.js?v=20261202-2"></script>
+</script><script src="/pinc-mobile.js?v=20261202-3"></script>
 </body></html>
