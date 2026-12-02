@@ -79,3 +79,69 @@ button.btn,.back,.icon-btn{min-height:44px}
 .access-card{padding:15px}
 .modal.is-feedback{padding-inline:17px}
 }
+
+/* Mobile-first management: actual cards instead of wide desktop tables. */
+@media(max-width: 900px){
+ .app:has(>.sidebar){display:block!important;width:100%!important;min-width:0!important;max-width:100%!important}
+ .app>.sidebar{position:sticky!important;top:0;height:auto!important;width:100%!important;padding:8px 12px!important;border-right:0;border-bottom:1px solid #e8ebf3}
+ .sidebar .brand,.sidebar .side-bottom{display:none!important}
+ .sidebar .nav{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0 0;overflow:visible}
+ .sidebar.mobile-open .nav{display:grid}
+ .sidebar .nav button{width:100%;min-width:0;justify-content:flex-start;white-space:normal;text-align:left;min-height:48px}
+ .sidebar .nav button b{font-size:13px!important}
+ .pinc-mobile-bar{display:flex!important;align-items:center;gap:8px}
+ .pinc-mobile-bar strong{flex:1;font-size:14px;color:#29233c}
+ .pinc-mobile-bar button{border:1px solid #e7e0f3;border-radius:10px;background:#fff;color:#6523c5;font-weight:750;padding:10px 12px;min-height:44px}
+ .app>.main{width:100%!important;min-width:0!important}
+ .app>.main>.topbar{position:static;height:auto;min-height:0;padding:12px;flex-wrap:wrap;gap:10px}
+ .app>.main>.content{width:100%;padding:14px 12px 32px}
+ .view.active{width:100%;min-width:0}
+ .page-head,#agenda .page-head{align-items:stretch;flex-direction:column}
+ .head-actions,#agenda .head-actions{justify-content:flex-start;flex-wrap:wrap;width:100%}
+ #agenda .head-actions .segment{width:100%;display:flex}
+ #agenda .segment button{flex:1;min-width:0;font-size:12px;min-height:44px;padding:9px 5px}
+ #agenda .agenda-row{grid-template-columns:34px minmax(0,1fr) 44px;grid-template-areas:"num name actions" "num time actions" "num duration actions";gap:8px;padding:14px 10px}
+ #agenda .pinc-agenda-columns{display:none}
+ #agenda .agenda-row>.num{grid-area:num}
+ #agenda .agenda-row>.stage-name{grid-area:name}
+ #agenda .agenda-row>.cell:nth-child(3){grid-area:time}
+ #agenda .agenda-row>.cell:nth-child(4){grid-area:duration}
+ #agenda .agenda-row>.row-actions{grid-area:actions;flex-direction:column}
+ #agenda .icon-btn{width:44px;height:44px;flex:0 0 44px}
+ #agenda .stage-name strong,#agenda .cell strong{font-size:14px}
+ #agenda .stage-name>span:not(.pinc-stage-status),#agenda .cell>span{display:block;font-size:12px}
+ #agenda .pinc-agenda-search{min-width:0;width:100%}
+ #agenda .pinc-agenda-control{min-width:0;max-width:100%}
+ .settings-grid,.report-grid,.levels-grid,#configuracoes .form-grid{grid-template-columns:minmax(0,1fr)}
+ #configuracoes .panel{padding:14px}
+ #configuracoes .access-row{grid-template-columns:minmax(0,1fr)}
+ .level-card.master{grid-column:auto}
+ .pinc-mobile-card-table{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;border-collapse:separate!important}
+ .pinc-mobile-card-table>thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .pinc-mobile-card-table>tbody{display:grid;width:100%;gap:10px}
+ .pinc-mobile-card-table>tbody>tr{display:grid!important;grid-template-columns:minmax(0,1fr);width:100%;min-width:0;background:white;border:1px solid #e8ebf3;border-radius:13px;padding:10px 12px}
+ .pinc-mobile-card-table>tbody>tr>td{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0!important;max-width:100%;width:100%;padding:9px 0!important;text-align:right!important;font-size:13px!important;white-space:normal!important;overflow-wrap:anywhere;border-bottom:1px solid #f0f1f5}
+ .pinc-mobile-card-table>tbody>tr>td::before{content:attr(data-mobile-label);font-size:11px;font-weight:750;color:#68738a;text-align:left;flex:0 0 35%;max-width:35%;overflow-wrap:anywhere}
+ .pinc-mobile-card-table>tbody>tr>td:last-child{border-bottom:0}
+ .pinc-mobile-card-table>tbody>tr>td[colspan]{display:block;text-align:left!important}
+ .pinc-mobile-card-table>tbody>tr>td[colspan]::before{display:none}
+ .pinc-mobile-card-table .welcome-cdc-line{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+ .pinc-mobile-card-table .welcome-cdc-buttons,.pinc-mobile-card-table .welcome-cdc-buttons .btn{width:100%}
+ .pinc-mobile-card-table .attendance-controls,.pinc-mobile-card-table .presence-actions,.pinc-mobile-card-table .star-actions{min-width:0;max-width:100%;flex-wrap:wrap;justify-content:flex-end}
+ .pinc-mobile-card-table .att-btn,.pinc-mobile-card-table .presence-choice{min-height:42px;font-size:11px}
+ .pinc-mobile-card-table .registry-delete{margin:0}
+ .pinc-mobile-card-table .welcome-meta{text-align:right;max-width:100%}
+ #acolhimento .welcome-list,#registros .registry-day-table,#stars-cadastro .table-wrap,.pinc-cal-table-wrap{overflow:visible!important;background:transparent;border:0;box-shadow:none;padding:0!important}
+ #acolhimento .welcome-star-fields{grid-template-columns:minmax(0,1fr)}
+ #acolhimento .welcome-tools{grid-template-columns:minmax(0,1fr)}
+ #acolhimento .welcome-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #acolhimento .welcome-kpis>.kpi:first-child{grid-column:1/-1}
+}
+@media(max-width:720px){
+ #moduleView{position:fixed;inset:0;width:100%!important;height:100dvh!important;overflow:hidden}
+ #moduleFrame{position:absolute;inset:0;width:100%!important;height:100%!important;min-width:0}
+ #homeView .home-shell{min-height:100dvh;height:auto;overflow:visible}
+ .pinc-mobile-card-table>tbody>tr>td[data-mobile-label="Acolhimento"]{display:block;text-align:left!important}
+ .pinc-mobile-card-table>tbody>tr>td[data-mobile-label="Acolhimento"]::before{display:block;margin-bottom:6px;max-width:none}
+ .pinc-mobile-card-table>tbody>tr>td[data-mobile-label="Acolhimento"] .welcome-meta{text-align:left}
+}

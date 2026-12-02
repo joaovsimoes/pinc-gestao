@@ -342,7 +342,7 @@
 <link rel="stylesheet" href="pinc-management-polish.css?v=20261123-5">
 <link rel="stylesheet" href="pinc-navigation.css?v=20261123-profile-1">
 <link rel="stylesheet" href="pinc-access-editor.css?v=20261123-users-1">
-<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-1">
+<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-2">
 </head><body>
 <div class="app">
 <aside class="sidebar">
@@ -1642,4 +1642,5 @@ window.PINC_REFRESH_NOTIFICATION_BADGE=function(count){
   const btn=document.getElementById('pincAdminNotice');if(btn)btn.title=n?n+' avisos não lidos do PINC':'Ver histórico de avisos do PINC';
 };
 renderLocationSelect();applyManagementAccessProfile();window.PINC_PROFILE?.init();hydrateSettings();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);renderAgenda();renderAbs();renderReports();renderSettingsLists();setInterval(renderLiveProgress,1000);setInterval(renderReports,1500);initSharedCloud();initPortalRegistration();initPincDays();setInterval(()=>{if(document.querySelector("#calendario.view.active"))renderPincDays()},60000);
-</script></body></html>
+</script><script src="/pinc-mobile.js?v=20261202-2"></script>
+</body></html>
