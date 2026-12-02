@@ -5,10 +5,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" sizes="32x32" href="/pinc-icon-32.png?v=5">
 <link rel="icon" type="image/png" sizes="64x64" href="/pinc-icon-64.png?v=5">
-<link rel="apple-touch-icon" sizes="180x180" href="/pinc-icon-180.png?v=5">
+<link rel="apple-touch-icon" sizes="180x180" href="/pinc-mobile-icon-180.png?v=1">
 <meta name="msapplication-TileImage" content="/pinc-icon-192.png?v=5">
 <meta name="msapplication-TileColor" content="#090909">
-<link rel="manifest" href="/site.webmanifest?v=6">
+<link rel="manifest" href="/site.webmanifest?v=7">
 <!-- /PINC APP META --><meta name="theme-color" content="#090909"><style>
 :root{--bg:#f6f7fb;--surface:#fff;--line:#e9ebf3;--text:#20283a;--muted:#8390aa;--purple:#7417ff;--purple2:#9b4eff;--pink:#f20a8a;--blue:#176fe8;--shadow:0 20px 56px rgba(33,39,72,.10)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(circle at 8% 5%,rgba(242,10,138,.05),transparent 23%),radial-gradient(circle at 96% 92%,rgba(116,23,255,.08),transparent 25%),linear-gradient(180deg,#fbfcff,#f5f7fb);color:var(--text)}body{overflow:hidden}button{font:inherit;cursor:pointer}
@@ -73,6 +73,7 @@ window.PINC_FIREBASE_CONFIG={
 try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)firebase.analytics();}catch(e){console.warn('Firebase init:',e)}
 </script>
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
+<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-1">
 </head>
 <body>
 <header id="pincWindowBar" class="pinc-window-bar" aria-label="Barra superior do PINC">

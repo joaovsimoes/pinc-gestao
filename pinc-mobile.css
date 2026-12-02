@@ -1,0 +1,81 @@
+/* PINC: layout móvel, sem alterar a experiência desktop. */
+@media(max-width:720px){
+html,body{max-width:100%;overflow-x:hidden}
+body{-webkit-text-size-adjust:100%}
+img{max-width:100%}
+button,input,select,textarea{max-width:100%}
+input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important;min-height:44px}
+button.btn,.back,.icon-btn{min-height:44px}
+#moduleView{width:100%;height:100dvh}
+#moduleFrame{width:100%;height:100%}
+#managementLogin,#portalStarLogin{overflow-y:auto;align-items:safe center;padding:16px}
+.login-card{max-height:calc(100dvh - 32px);overflow-y:auto;padding:20px}
+.home-top{padding:10px 18px}
+.home-main{min-height:0;padding:30px 16px 16px}
+.home-description{min-height:0}
+.access-card p{font-size:14px;padding-right:36px;max-width:none}
+.access-card{min-height:145px}
+.app,.main,.content,.view,.card,.panel{min-width:0;max-width:100%}
+.sidebar{position:sticky;top:0;width:100%;height:auto;padding:8px;background:#fff;z-index:25}
+.sidebar .nav{display:flex;overflow-x:auto;overscroll-behavior-x:contain;margin:0;gap:5px;scrollbar-width:thin}
+.sidebar .nav button{flex:0 0 auto;min-height:44px;padding:10px 12px;font-size:13px}
+.sidebar .nav button b{font-size:12px}
+.sidebar .side-bottom{display:none}
+.sidebar~.main .topbar{position:static;height:auto;min-height:64px;padding:10px 12px;gap:8px;flex-wrap:wrap}
+.sidebar~.main .topbar h1{font-size:15px}
+.sidebar~.main .topbar p{font-size:12px}
+.top-actions{min-width:0;flex-wrap:wrap}
+.sidebar~.main .top-actions .location-select{max-width:160px;min-height:44px}
+.sidebar~.main .content{padding:14px 12px 28px}
+.page-head{gap:12px;margin-bottom:14px}
+.page-head h2{font-size:23px}
+.page-head p,.panel-head p{font-size:13px;line-height:1.5}
+.head-actions,.records-head-actions{width:100%;flex-wrap:wrap;overflow:visible}
+.head-actions .btn,.records-head-actions .btn{flex:1 1 130px;white-space:normal;font-size:12px}
+.kpis,.registry-day-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.kpi{padding:12px}
+.kpi small,.kpi span{font-size:11px;line-height:1.35}
+.kpi strong{font-size:24px}
+.form-grid,.report-grid{grid-template-columns:minmax(0,1fr)}
+.field label{font-size:12px}
+.panel{padding:14px}
+.table-wrap,.pinc-star-import-table,.pinc-month-scroller{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.table-wrap th,.table-wrap td{font-size:12px;padding:10px}
+.table-wrap td strong{font-size:12px}
+.segment{max-width:100%;flex-wrap:wrap}
+.segment button{min-height:44px;white-space:normal}
+.modal-backdrop,.modal-bg{padding:12px}
+.modal,.modal-bg .modal{max-width:100%;max-height:calc(100dvh - 24px);overflow-y:auto}
+.modal-actions .btn{flex:1 1 110px;min-height:44px}
+#acolhimento .welcome-star-header{align-items:flex-start;gap:10px}
+#acolhimento .welcome-star-header h3{font-size:15px}
+#acolhimento .welcome-star-header .btn{font-size:12px;min-height:44px}
+#acolhimento .welcome-star-fields label{font-size:12px}
+#acolhimento .welcome-tools{grid-template-columns:minmax(0,1fr)}
+#acolhimento .welcome-tools .registry-search{grid-column:auto}
+#acolhimento .welcome-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+#acolhimento .welcome-kpis>.kpi:first-child{grid-column:1/-1}
+#acolhimento .welcome-cdc-buttons .btn{min-height:44px}
+#calendario .pinc-month-board,#calendario .pinc-month-detail{min-width:0;padding:12px}
+#calendario .pinc-month-weekdays,#calendario .pinc-month-grid{min-width:0;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#calendario .pinc-month-day{min-width:0;min-height:56px;padding:3px;border-radius:7px}
+#calendario .pinc-month-day-number{font-size:12px;padding:3px;min-width:0}
+#calendario .pinc-month-entry{font-size:9px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px}
+#calendario .pinc-month-weekdays span{font-size:9px}
+#calendario .pinc-month-nav{width:100%;justify-content:flex-start}
+#calendario .pinc-month-nav strong{min-width:0;flex:1}
+#calendario .pinc-month-jump{flex-wrap:wrap}
+.stage-picker{margin-inline:0}
+.stage-main,.stage-title,.stage-copy,.timer-controls,.progress-info{min-width:0;overflow-wrap:anywhere}
+.stage-route{max-width:100%;overscroll-behavior-x:contain}
+.topbar .back,.notify-bell{min-height:44px}
+.people-grid,.welcome-grid{min-width:0}
+.people-table{max-width:100%}
+}
+@media(max-width:380px){
+.sidebar~.main .content{padding-inline:8px}
+.home-top .home-logo{width:36px}
+.copy h1{font-size:30px}
+.access-card{padding:15px}
+.modal.is-feedback{padding-inline:17px}
+}

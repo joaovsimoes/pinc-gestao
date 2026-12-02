@@ -14,6 +14,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate white-background mobile app icons
+        run: |
+          python3 -m pip install Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          symbol = Image.open('pinc-symbol-transparent.png').convert('RGBA')
+          bbox = symbol.getbbox()
+          if bbox:
+              symbol = symbol.crop(bbox)
+          for size in (180, 192, 512):
+              canvas = Image.new('RGBA', (size, size), 'white')
+              logo = symbol.copy()
+              logo.thumbnail((round(size * .64), round(size * .64)), Image.Resampling.LANCZOS)
+              # Upscale the original symbol when necessary, preserving proportions.
+              scale = min(size * .64 / symbol.width, size * .64 / symbol.height)
+              logo = symbol.resize((round(symbol.width * scale), round(symbol.height * scale)), Image.Resampling.LANCZOS)
+              canvas.alpha_composite(logo, ((size-logo.width)//2, (size-logo.height)//2))
+              canvas.convert('RGB').save(f'pinc-mobile-icon-{size}.png')
+          PY
+
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
