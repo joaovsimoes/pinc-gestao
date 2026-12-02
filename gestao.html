@@ -468,9 +468,9 @@
   </div>
   <div class="card panel welcome-intro">Esta relação utiliza apenas colaboradores marcados como <strong>Presentes</strong> na aba Registros. A confirmação do acolhimento não altera o status de presença.</div>
   <div class="card panel welcome-star-card">
-    <div class="welcome-star-header"><h3>Responsável pelo acolhimento (Acolhe+)</h3><span>Selecione uma pessoa cadastrada no Acolhe+ nesta localidade</span></div>
+    <div class="welcome-star-header"><h3>Responsável pelo acolhimento (Acolhe+)</h3><button type="button" class="btn secondary" id="welcomeResponsibleToggle" role="switch" aria-checked="true" onclick="toggleWelcomeResponsible()">Obrigatoriedade: ativada</button></div>
     <div class="welcome-star-fields">
-      <div><label for="welcomeStarSelect">Responsável do Acolhe+ *</label><select id="welcomeStarSelect" onchange="renderWelcomeStarDetails()"><option value="">Carregando integrantes cadastrados...</option></select></div>
+      <div><label for="welcomeStarSelect" id="welcomeResponsibleLabel">Responsável do Acolhe+ *</label><select id="welcomeStarSelect" onchange="renderWelcomeStarDetails()"><option value="">Carregando integrantes cadastrados...</option></select></div>
       <div><label for="welcomeStarMatricula">Matrícula do responsável Acolhe+</label><input id="welcomeStarMatricula" type="text" readonly placeholder="Preenchida automaticamente"></div>
     </div>
     <p class="hint" id="welcomeStarHint" style="margin-top:10px">Selecione a pessoa cadastrada no Acolhe+. Caso não apareça, utilize a aba Acolhe+.</p>
@@ -1136,7 +1136,7 @@ function printWelcomeReportPDF(){
   const done=report.rows.filter(p=>p.welcomeDone).length,now=new Date().toLocaleString('pt-BR'),filename=welcomeReportFileBase(report);
   const rowHtml=report.rows.map((p,i)=>{
     const confirmed=!!p.welcomeDone;
-    const starName=confirmed?(p.welcomeStarName||'Não informado (registro anterior)'):'—';
+    const starName=confirmed?(p.welcomeStarName||(p.welcomeWithoutResponsible?'Sem responsável informado':'Não informado (registro anterior)')):'—';
     const starMat=confirmed?(p.welcomeStarMatricula||'Não informada'):'—';
     return `<tr><td class="n">${i+1}</td><td><strong>${esc(p.name||'—')}</strong></td><td>${esc(p.matricula||'—')}</td><td>${esc(p.company||'—')}</td><td>${esc(p.role||'—')}</td><td>${esc(p.cdc||'—')}</td><td>${esc(p.manager||'—')}</td><td>${esc(p.audience||'Efetivos')}</td><td><strong class="${confirmed?'done':'pending'}">${confirmed?'Acolhido':'Pendente'}</strong></td><td>${esc(starName)}<span class="small">Matrícula: ${esc(starMat)}</span></td><td>${confirmed?esc(welcomeReportDate(p)):'—'}</td></tr>`;
   }).join('');
@@ -1181,7 +1181,7 @@ function exportWelcomeReportExcel(){
     'Colaborador':p.name||'','Matrícula do Colaborador':String(p.matricula||''),'Cargo':p.role||'',
     'Gestor Imediato':p.manager||'','Público':p.audience||'Efetivos','Presença':'Presente',
     'Status do Acolhimento':p.welcomeDone?'Acolhido':'Pendente',
-    'Responsável Acolhe+':p.welcomeDone?(p.welcomeStarName||'Não informado (registro anterior)'):'',
+    'Responsável Acolhe+':p.welcomeDone?(p.welcomeStarName||(p.welcomeWithoutResponsible?'Sem responsável informado':'Não informado (registro anterior)')):'',
     'Matrícula do responsável Acolhe+':p.welcomeDone?String(p.welcomeStarMatricula||''):'',
     'Confirmado em':p.welcomeDone?welcomeReportDate(p):'',
     'Registrado pela Gestão':p.welcomeDone?(p.welcomeConfirmedBy||''):''
@@ -1202,6 +1202,19 @@ function exportWelcomeReportExcel(){
   toast('Arquivo CSV gerado. O Excel não estava disponível neste navegador.');
 }
 
+const welcomeOptionalLocations=new Set();
+function welcomeResponsibleRequired(){return !welcomeOptionalLocations.has(S.currentLocation)}
+function toggleWelcomeResponsible(){
+  if(welcomeResponsibleRequired())welcomeOptionalLocations.add(S.currentLocation);
+  else welcomeOptionalLocations.delete(S.currentLocation);
+  renderWelcomeStarDetails();
+}
+function renderWelcomeResponsibleMode(){
+  const required=welcomeResponsibleRequired(),button=g('welcomeResponsibleToggle'),label=g('welcomeResponsibleLabel'),hint=g('welcomeStarHint');
+  if(button){button.setAttribute('aria-checked',String(required));button.textContent=required?'Obrigatoriedade: ativada':'Obrigatoriedade: desativada';button.classList.toggle('primary',required);button.classList.toggle('secondary',!required)}
+  if(label)label.textContent='Responsável do Acolhe+ '+(required?'*':'(opcional)');
+  if(hint)hint.textContent=required?'Selecione um integrante ativo do Acolhe+ nesta localidade. A matrícula será preenchida automaticamente.':'Você pode confirmar o acolhimento sem selecionar um responsável, ou selecionar um integrante se desejar.';
+}
 function renderWelcomeStarOptions(preferredId){
   const select=g('welcomeStarSelect');if(!select)return;
   const prior=typeof preferredId==='string'?preferredId:select.value;
@@ -1214,6 +1227,7 @@ function renderWelcomeStarOptions(preferredId){
 function renderWelcomeStarDetails(){
   const star=window.PINC_STAR_REGISTRY?.find?.(g('welcomeStarSelect')?.value||'');
   if(g('welcomeStarMatricula'))g('welcomeStarMatricula').value=star&&star.matricula&&star.cdc&&star.location===S.currentLocation?String(star.matricula):'';
+  renderWelcomeResponsibleMode();
 }
 function welcomeStarResponsible(){
   const star=window.PINC_STAR_REGISTRY?.find?.(g('welcomeStarSelect')?.value||'');
@@ -1250,7 +1264,7 @@ function renderWelcome(){
       const idx=S.participants.indexOf(p),confirmed=!!p.welcomeDone;
       const date=p.welcomeConfirmedAt?new Date(p.welcomeConfirmedAt):null;
       const time=date&&!Number.isNaN(date.getTime())?date.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
-      const star=confirmed&&p.welcomeStarName?`<div class="welcome-meta welcome-star-note">Acolhe+: ${esc(p.welcomeStarName)}${p.welcomeStarMatricula?' · Matrícula '+esc(p.welcomeStarMatricula):''}</div>`:'';
+      const star=confirmed&&p.welcomeStarName?`<div class="welcome-meta welcome-star-note">Acolhe+: ${esc(p.welcomeStarName)}${p.welcomeStarMatricula?' · Matrícula '+esc(p.welcomeStarMatricula):''}</div>`:confirmed&&p.welcomeWithoutResponsible?'<div class="welcome-meta">Sem responsável informado</div>':'';
       const details=confirmed&&time?`<div class="welcome-meta">Confirmado em ${esc(time)}</div>`:'';
       output+=`<tr><td><span class="welcome-person">${esc(p.name||'—')}</span></td><td>${esc(p.matricula||'—')}</td><td>${esc(p.company||'—')}</td><td>${esc(p.cdc||'—')}</td><td>${esc(p.manager||'—')}</td><td><span class="status ${confirmed?'green':'amber'}">${confirmed?'Acolhido':'Pendente'}</span>${details}${star}</td></tr>`;
     }
@@ -1258,7 +1272,9 @@ function renderWelcome(){
   table.innerHTML=output||`<tr><td colspan="6" class="welcome-empty">${present.length?'Nenhum colaborador encontrado com estes filtros.':'Nenhum colaborador marcado como presente nesta localidade. Confira a aba Registros.'}</td></tr>`;
 }
 function requestWelcomeConfirmation(people,description){
-  const star=welcomeStarResponsible();if(!star)return;
+  const selected=g('welcomeStarSelect')?.value||'';
+  const star=welcomeResponsibleRequired()||selected?welcomeStarResponsible():null;
+  if((welcomeResponsibleRequired()||selected)&&!star)return;
   const unique=[...new Set(people)];
   const pending=new Set(welcomePendingHere());
   if(!unique.length||unique.some(p=>!pending.has(p)))return toast('A lista de presentes foi atualizada. Revise a seleção.');
@@ -1270,7 +1286,7 @@ function requestWelcomeConfirmation(people,description){
   const count=unique.length;
   const title=count===1?'Confirmar acolhimento':'Confirmar acolhimentos';
   const summary=count===1?`o acolhimento de “${unique[0].name}”`:`o acolhimento de ${count} colaboradores (${description})`;
-  confirmDialog(title,`Deseja confirmar ${summary}? Responsável do Acolhe+: ${star.name} · Matrícula: ${star.matricula}.`,'Confirmar acolhimento','confirmWelcomeNow()',false);
+  confirmDialog(title,`Deseja confirmar ${summary}? ${star?`Responsável do Acolhe+: ${star.name} · Matrícula: ${star.matricula}.`:'Sem responsável do Acolhe+ informado.'}`,'Confirmar acolhimento','confirmWelcomeNow()',false);
 }
 function confirmWelcomeCdc(i){
   const p=S.participants?.[i],cdc=welcomeCdcKey(p);
@@ -1288,8 +1304,11 @@ function confirmWelcomeNow(){
   const eligible=new Set(welcomePendingHere());
   const same=pending.people.length&&pending.people.every(x=>eligible.has(x.ref)&&x.ref.name===x.name&&String(x.ref.matricula||'')===x.matricula&&welcomeCdcKey(x.ref)===x.cdc);
   if(!same){window.__pendingWelcome=null;closeModal();renderWelcome();return toast('Os registros mudaram. Revise a lista antes de confirmar.')}
-  const selectedStar=window.PINC_STAR_REGISTRY?.find?.(pending.star.id);
-  if(!selectedStar||selectedStar.location!==pending.location||String(selectedStar.matricula||'')!==pending.star.matricula||String(selectedStar.cdc||'')!==pending.star.cdc){
+  if(!pending.star&&welcomeResponsibleRequired()){
+    window.__pendingWelcome=null;closeModal();return toast('Selecione um responsável do Acolhe+ para confirmar.');
+  }
+  const selectedStar=pending.star?window.PINC_STAR_REGISTRY?.find?.(pending.star.id):null;
+  if(pending.star&&(!selectedStar||selectedStar.location!==pending.location||String(selectedStar.matricula||'')!==pending.star.matricula||String(selectedStar.cdc||'')!==pending.star.cdc)){
     window.__pendingWelcome=null;closeModal();return toast('O cadastro do integrante mudou. Selecione novamente.');
   }
   const snapshots=pending.people.map(x=>({person:x.ref,data:{...x.ref}}));
@@ -1297,7 +1316,7 @@ function confirmWelcomeNow(){
   pending.people.forEach(x=>{
     const p=x.ref;
     p.welcomeDone=true;p.welcomeConfirmedAt=now;p.welcomeConfirmedBy=auth.name||auth.username||auth.profileName||'Gestão PINC';
-    p.welcomeStarName=pending.star.name;p.welcomeStarMatricula=pending.star.matricula;p.welcomeStarCdc=pending.star.cdc;
+    p.welcomeStarName=pending.star?.name||'';p.welcomeStarMatricula=pending.star?.matricula||'';p.welcomeStarCdc=pending.star?.cdc||'';p.welcomeWithoutResponsible=!pending.star;
   });
   if(!persist()){restoreWelcomeSnapshots(snapshots);renderWelcome();return toast('Não foi possível salvar as confirmações.')}
   window.__pendingWelcome=null;closeModal();renderWelcome();
