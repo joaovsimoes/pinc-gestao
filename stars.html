@@ -89,10 +89,6 @@ body{background:#f5f3f9}body:before,body:after{display:none}
 .content{padding:22px 0 0;display:block}.dash-head{margin:0 0 16px}
 .dash-head h1{font-size:clamp(23px,2vw,30px);color:#24213b}
 .dashboard-shell{display:grid;gap:16px;padding:0!important;border:0;border-radius:0;box-shadow:none;background:transparent}
-.stars-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.stars-kpis>div{display:flex;flex-direction:column;gap:6px;background:#fff;border:1px solid #e7e0f0;border-radius:16px;padding:18px 20px}
-.stars-kpis>div:first-child{border-top:3px solid #009c7b}.stars-kpis>div:nth-child(2){border-top:3px solid #b88a34}.stars-kpis>div:nth-child(3){border-top:3px solid #7417ff}
-.stars-kpis span{font-size:13px;font-weight:700;color:#4c4565}.stars-kpis strong{font-size:32px;line-height:1.15;color:#24213b;font-variant-numeric:tabular-nums}.stars-kpis small{font-size:11px;color:#746d87}
 .card{background:#fff;border:1px solid #e7e0f0;border-radius:16px}
 .welcome-card{display:flex;flex-direction:column;align-items:stretch;padding:20px!important;gap:15px}
 .welcome-intro h2,.people-heading h2,.route-panel h2{font-size:17px;color:#29243e}.welcome-intro p,.route-panel p{font-size:12px;color:#746d87}
@@ -109,7 +105,26 @@ body{background:#f5f3f9}body:before,body:after{display:none}
 .stage-route{border:0!important;background:transparent!important;padding:9px 0!important}.live-footer{font-size:11px;padding:0 2px}
 #starsLoading{display:grid;place-items:center;min-height:50vh}.loading-card{text-align:center;color:#746d87}.loading-card h1{font-size:21px;color:#29243e}.loading-card p{font-size:13px}.loading-spinner{display:inline-block;width:34px;height:34px;border:3px solid #e5d7fc;border-top-color:#7417ff;border-radius:50%;animation:stars-spin .8s linear infinite}@keyframes stars-spin{to{transform:rotate(360deg)}}
 @media(max-width:900px){.topbar,.content{width:calc(100% - 28px)}.people-grid{grid-template-columns:1fr}.people-table{max-height:none}.route-panel-head{flex-wrap:wrap}}
-@media(max-width:600px){.app{padding-top:10px}.topbar,.content{width:calc(100% - 20px)}.topbar{padding:10px 12px}.content{padding-top:16px}.stars-kpis{grid-template-columns:1fr;gap:8px}.stars-kpis>div{padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.stars-kpis strong{grid-column:2;grid-row:1/3;font-size:26px}.stars-kpis small{grid-column:1}.dashboard-shell{gap:12px}.welcome-card,.people-card,.route-panel{padding:14px!important}.people-heading h2{font-size:15px}.people-table table{min-width:0;table-layout:auto}.people-table th,.people-table td{padding:8px 4px;font-size:11px}.people-table th{font-size:9px}.people-table th:last-child,.people-table td:last-child:not([colspan]){display:none}.route-panel select{width:100%}.stage-route{grid-template-columns:repeat(var(--route-count,6),minmax(95px,1fr));overflow-x:auto}.live-footer{font-size:10px}}
+@media(max-width:600px){.app{padding-top:10px}.topbar,.content{width:calc(100% - 20px)}.topbar{padding:10px 12px}.content{padding-top:16px}.dashboard-shell{gap:12px}.welcome-card,.people-card,.route-panel{padding:14px!important}.people-heading h2{font-size:15px}.people-table table{min-width:0;table-layout:auto}.people-table th,.people-table td{padding:8px 4px;font-size:11px}.people-table th{font-size:9px}.people-table th:last-child,.people-table td:last-child:not([colspan]){display:none}.route-panel select{width:100%}.stage-route{grid-template-columns:repeat(var(--route-count,6),minmax(95px,1fr));overflow-x:auto}.live-footer{font-size:10px}}
+
+/* Compact Acolhe+ dashboard; header spans the entire viewport. */
+.app{padding:0 0 20px}
+.topbar{width:100%;max-width:none;margin:0;border-radius:0;border:0;border-bottom:1px solid #e6dfef;min-height:62px;padding:9px 24px;gap:12px;backdrop-filter:none}
+.brand img{width:152px}.top-actions{gap:10px}.top-actions>.chip{padding:7px 12px}.top-actions .back{padding:10px 14px;border-radius:10px}.notify-bell{width:38px;height:38px;flex-basis:38px;border-radius:10px}
+.content{width:100%;max-width:none;padding:18px 24px 0;margin:0}
+.dash-head{margin-bottom:12px}.dash-head h1{font-size:25px}.context-chips .chip{padding:7px 12px}
+.dashboard-shell{gap:12px}
+.route-panel{padding:12px 16px}.route-panel-head{margin-bottom:5px}.route-panel h2,.welcome-intro h2,.people-heading h2{font-size:15px}.route-panel p,.welcome-intro p{font-size:11px}
+.stage-route{padding:6px 0!important;min-height:0}.route-marker{width:28px;height:28px;font-size:12px}.route-step:not(:first-child):before{top:14px}
+.welcome-card{padding:12px 16px!important;display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);align-items:center;gap:14px}
+.welcome-intro{gap:9px}.welcome-intro .section-icon{width:32px;height:32px;border-radius:10px}
+.welcome-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%), 260px));justify-content:start;gap:8px}
+.welcome-box{padding:9px 11px;border-radius:10px}.stars-schedule-type{font-size:9px;margin-bottom:4px}.company{gap:4px}.company strong{font-size:12px}.planned-time{font-size:24px;margin:3px 0}.projection{font-size:10px}.auto-tag{font-size:9px;padding:3px 6px}
+.people-card{padding:13px 15px!important}.people-head{margin-bottom:9px}.people-grid{gap:12px}.people-table td{padding:9px 7px}.empty{padding:18px 8px}
+.stars-filter-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px;color:#665d7c;font-size:11px;font-weight:650}
+.stars-filter-bar select{font:inherit;font-size:12px;color:#493b63;background:#fff;border:1px solid #e3dcef;border-radius:8px;padding:7px 10px;min-height:34px;max-width:100%}
+@media(max-width:900px){.welcome-card{grid-template-columns:1fr}.welcome-grid{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),240px))}.content{padding:14px 16px 0}.topbar{padding:9px 16px}}
+@media(max-width:600px){.app{padding-top:0}.topbar{padding:8px 12px;flex-wrap:wrap}.brand img{width:125px}.top-actions{gap:6px}.top-actions .back{font-size:10px;padding:7px 9px}.top-actions>.chip{padding:6px 8px}.content{padding:12px 10px 0}.dash-head{gap:7px}.dash-head h1{font-size:22px}.dashboard-shell{gap:10px}.welcome-card,.people-card,.route-panel{padding:10px 12px!important}.welcome-grid{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}.planned-time{font-size:22px}.stars-filter-bar select{min-height:38px;flex:1}.route-panel select{width:auto;flex:1}.route-panel-head{gap:8px}.route-step:not(:first-child):before{top:14px}}
 </style>
 </head>
 <body>
@@ -132,20 +147,19 @@ body{background:#f5f3f9}body:before,body:after{display:none}
 <section id="dashboardView" class="hidden">
   <div class="dash-head"><div><div class="eyebrow">Acolhe+ • acompanhamento ao vivo</div><h1 id="dashTitle">Painel de acolhimento</h1></div><div class="context-chips"><span class="chip" id="locChip">Anápolis</span><span class="chip" id="audChip"></span><span class="chip" id="periodChip"></span></div></div>
   <div class="dashboard-shell">
-    <div class="stars-kpis" aria-label="Resumo do acolhimento"><div><span>Disponíveis para acolhimento</span><strong id="kpiAvailable">0</strong><small>Presentes e ainda não acolhidos</small></div><div><span>Aguardando presença</span><strong id="kpiPending">0</strong><small>Confirmação pela Gestão</small></div><div><span>Já acolhidos</span><strong id="kpiDone">0</strong><small>Confirmações registradas</small></div></div>
+    <section class="card route-panel"><div class="route-panel-head"><div><h2>Andamento do PINC</h2><p>Consulte as etapas da agenda sem sair do painel.</p></div><select id="starsRouteContext" aria-label="Agenda acompanhada"></select></div><ol class="stage-route" id="stageRoute" aria-label="Etapas da integração"></ol></section>
     <section class="card welcome-card" id="welcomeCard" aria-label="Previsões de acolhimento">
       <div class="welcome-intro"><div class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="16" height="15" rx="3"/><path d="M7 3v4m8-4v4M3 10h16"/><circle cx="17" cy="17" r="5"/><path d="M17 14v3l2 1"/></svg></div><div><h2>Horário previsto de acolhimento</h2><p id="scheduleStatusText">Previsões conforme os públicos do CDC e o andamento das agendas.</p></div></div>
       <div class="welcome-grid" id="welcomeGrid"></div>
     </section>
     <div class="people-grid">
-      <section class="card people-card"><div class="people-head"><div class="people-heading"><div class="section-icon metric-green" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3ZM16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/></svg></div><h2>Disponíveis para acolhimento</h2></div><span class="count present" id="presentCount">0</span></div><div class="people-table" tabindex="0" aria-label="Disponíveis para acolhimento"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Matrícula</th><th>CDC</th></tr></thead><tbody id="presentTable"></tbody></table></div></section>
+      <section class="card people-card"><div class="people-head"><div class="people-heading"><div class="section-icon metric-green" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3ZM16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/></svg></div><h2>Disponíveis para acolhimento</h2></div><span class="count present" id="presentCount" aria-live="polite">0</span></div><div class="stars-filter-bar"><label for="starsPeopleFilter">Tipo de colaborador</label><select id="starsPeopleFilter"><option value="all">Todos os públicos</option><option value="efetivos">Efetivos</option><option value="estagiarios">Estagiários</option><option value="aprendizes">Aprendizes</option></select></div><div class="people-table" tabindex="0" aria-label="Disponíveis para acolhimento"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Matrícula</th><th>CDC</th></tr></thead><tbody id="presentTable"></tbody></table></div></section>
       <section class="card people-card"><div class="people-head"><div class="people-heading"><div class="section-icon metric-red" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="3"/><path d="M3 20v-3a6 6 0 0 1 12 0v3ZM16 4a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/></svg></div><h2>Colaboradores ausentes</h2></div><span class="count absent" id="absentCount">0</span></div><div class="people-table" tabindex="0" aria-label="Colaboradores ausentes"><table><thead><tr><th>Nome</th><th>Tipo</th><th>Matrícula</th><th>CDC</th></tr></thead><tbody id="absentTable"></tbody></table></div></section>
     </div>
     <section class="card stars-pending-panel" id="starsPendingPanel" hidden>
       <div class="stars-pending-heading"><span class="stars-pending-symbol" aria-hidden="true">!</span><div><h2>Aguardando confirmação de presença</h2><p>Estes colaboradores ainda precisam ter a presença confirmada na Gestão para este dia.</p></div><span class="count pending" id="pendingCount">0 pendentes</span></div>
       <div class="stars-pending-list" id="pendingTable"></div>
     </section>
-    <section class="card route-panel"><div class="route-panel-head"><div><h2>Andamento do PINC</h2><p>Consulte as etapas da agenda sem sair do painel.</p></div><select id="starsRouteContext" aria-label="Agenda acompanhada"></select></div><ol class="stage-route" id="stageRoute" aria-label="Etapas da integração"></ol></section>
     <footer class="live-footer"><span><strong id="liveFooterStatus">Aguardando conexão</strong> • <span id="lastUpdate">Buscando dados da Gestão</span></span><span class="live-legend"><span class="presence-dot"></span> Presente <span class="presence-dot absent"></span> Ausente</span></footer>
     </div>
 </section>
@@ -414,14 +428,12 @@ function peopleRows(){
   return base.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR'));
 }
 function renderPeople(rows){
-  const available=rows.filter(p=>!p.pending&&p.present&&!p.welcomeDone),absent=rows.filter(p=>!p.pending&&!p.present&&!p.welcomeDone),pending=rows.filter(p=>p.pending&&!p.welcomeDone),done=rows.filter(p=>p.welcomeDone);
-  document.getElementById('kpiAvailable').textContent=available.length;
-  document.getElementById('kpiPending').textContent=pending.length;
-  document.getElementById('kpiDone').textContent=done.length;
+  const filter=document.getElementById('starsPeopleFilter').value;
+  const available=rows.filter(p=>!p.pending&&p.present&&!p.welcomeDone&&(filter==='all'||p.kind===filter)),absent=rows.filter(p=>!p.pending&&!p.present&&!p.welcomeDone),pending=rows.filter(p=>p.pending&&!p.welcomeDone);
   for(const [type,filtered,label] of [['present',available,'disponível'],['absent',absent,'ausente']]){
     const count=document.getElementById(type+'Count'),table=document.getElementById(type+'Table');
     if(count)count.textContent=String(filtered.length);
-    const html=filtered.length?filtered.map(p=>'<tr><td><div class="person-name"><span class="presence-dot '+type+'" aria-hidden="true"></span><span>'+esc(p.name)+'</span></div></td><td><span class="person-type '+esc(p.kind)+'">'+esc(audienceLabel(p.kind))+'</span></td><td>'+esc(p.matricula||'—')+'</td><td>'+esc(p.cdc||'—')+'</td></tr>').join(''):'<tr><td colspan="4"><div class="empty">Nenhum colaborador '+label+' neste CDC.</div></td></tr>';
+    const html=filtered.length?filtered.map(p=>'<tr><td><div class="person-name"><span class="presence-dot '+type+'" aria-hidden="true"></span><span>'+esc(p.name)+'</span></div></td><td><span class="person-type '+esc(p.kind)+'">'+esc(audienceLabel(p.kind))+'</span></td><td>'+esc(p.matricula||'—')+'</td><td>'+esc(p.cdc||'—')+'</td></tr>').join(''):'<tr><td colspan="4"><div class="empty">Nenhum colaborador '+label+(type==='present'&&filter!=='all'?' para o público selecionado':' neste CDC')+'.</div></td></tr>';
     if(table&&table.innerHTML!==html)table.innerHTML=html;
   }
   const box=document.getElementById('starsPendingPanel'),list=document.getElementById('pendingTable'),count=document.getElementById('pendingCount');
@@ -453,6 +465,6 @@ function notificationPermissionLocal(){try{return parent&&parent.PINC_NOTIFICATI
 function updateNotificationBell(){const b=document.getElementById('notificationBell');if(!b)return;const p=notificationPermissionLocal(),enabled=localStorage.getItem('pinc-notifications-local')==='true';b.classList.toggle('active',p==='granted'&&enabled);b.classList.toggle('blocked',p==='denied');b.title=p==='granted'&&enabled?'Notificações ativas':p==='denied'?'Notificações bloqueadas no navegador':'Ativar notificações no computador'}
 async function requestLocalNotifications(){let p='unsupported';try{if(parent&&parent.PINC_REQUEST_NOTIFICATIONS)p=await parent.PINC_REQUEST_NOTIFICATIONS();else if('Notification'in window)p=Notification.permission==='default'?await Notification.requestPermission():Notification.permission}catch(e){p='blocked'}if(p==='granted'){localStorage.setItem('pinc-notifications-local','true');try{if(parent&&parent.PINC_NOTIFY)parent.PINC_NOTIFY('PINC • Notificações ativadas','Você receberá avisos do Programa de Integração de Novos Colaboradores neste computador.','notifications-enabled')}catch(e){}starsNotifyToast('Notificações ativadas neste computador.')}else if(p==='denied'){localStorage.removeItem('pinc-notifications-local');starsNotifyToast('As notificações estão bloqueadas nas permissões do navegador.')}else{starsNotifyToast('Este navegador não oferece notificações para esta página.')}updateNotificationBell()}
 
-renderLocations();updateNotificationBell();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);document.getElementById('starsRouteContext').addEventListener('change',e=>{starsRouteChoice=e.target.value;renderDashboard()});setInterval(()=>{if(!dashboardView.classList.contains('hidden'))enforceStarsCalendar()},60000);enterStars();
+renderLocations();updateNotificationBell();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);document.getElementById('starsRouteContext').addEventListener('change',e=>{starsRouteChoice=e.target.value;renderDashboard()});document.getElementById('starsPeopleFilter').addEventListener('change',()=>renderPeople(peopleRows()));setInterval(()=>{if(!dashboardView.classList.contains('hidden'))enforceStarsCalendar()},60000);enterStars();
 </script>
 </body></html>
