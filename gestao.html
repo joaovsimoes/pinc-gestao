@@ -709,7 +709,17 @@ function mergeRegistryRows(base,local,remote){
   return [...result.values()];
 }
 function registryAbsents(rows){return rows.filter(p=>!p.present).map(p=>({name:p.name,matricula:p.matricula||'—',cdc:p.cdc||'—',cdcDescription:p.cdcDescription||p.cdc||'—',manager:p.manager||'Não informado',audience:p.audience||'Efetivos',company:p.company||'—',note:p.note||'',location:p.location||S.currentLocation}))}
-function registrySyncLabel(message){for(const id of ['registrySyncStatus','welcomeSyncStatus']){const el=g(id);if(el)el.textContent=message}}
+let registrySyncMessage='Conectando à base online...';
+function registrySyncLabel(message){
+  registrySyncMessage=message;
+  const loc=participantLocationKey(S.currentLocation),cloud=sharedBaseline?.participants;
+  const onlineCount=Array.isArray(cloud)?cloud.filter(p=>participantLocationKey(p.location)===loc).length:null;
+  const onlineKeys=registryMap(cloud||[]);
+  const recovery=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc&&!onlineKeys.has(registryKey(p))).length;
+  const pending=Array.isArray(cloud)&&!sameRegistryValue(cloud.filter(p=>participantLocationKey(p.location)===loc),S.participants.filter(p=>participantLocationKey(p.location)===loc));
+  const status=(recovery?'Há '+recovery+' registro(s) somente neste dispositivo. Recupere para disponibilizar nos demais.':pending&&message.startsWith('Sincronizado')?'Alterações aguardando confirmação online':message)+(onlineCount===null?'':' • '+onlineCount+' colaborador(es) na nuvem em '+S.currentLocation);
+  for(const id of ['registrySyncStatus','welcomeSyncStatus']){const el=g(id);if(el){el.textContent=status;el.style.color=recovery||pending?'#a35b12':'#667189';}}
+}
 function registryRecoveryRows(){try{return JSON.parse(localStorage.getItem(REGISTRY_RECOVERY_KEY)||'[]')}catch(e){return []}}
 function rememberUnsyncedRegistry(local,remote){
   const online=registryMap(remote),missing=registryMap(registryRecoveryRows());
@@ -718,7 +728,7 @@ function rememberUnsyncedRegistry(local,remote){
   try{localStorage.setItem(REGISTRY_RECOVERY_KEY,JSON.stringify([...missing.values()]))}catch(e){console.warn('PINC local recovery unavailable',e)}
   updateRegistryRecoveryButton();
 }
-function updateRegistryRecoveryButton(){const loc=participantLocationKey(S.currentLocation),count=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc).length;for(const id of ['registryRecoverButton','welcomeRecoverButton']){const button=g(id);if(button){button.hidden=!count;button.textContent='Recuperar '+count+' registro(s) locais'}}}
+function updateRegistryRecoveryButton(){const loc=participantLocationKey(S.currentLocation),online=registryMap(sharedBaseline?.participants||[]),count=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc&&!online.has(registryKey(p))).length;for(const id of ['registryRecoverButton','welcomeRecoverButton']){const button=g(id);if(button){button.hidden=!count;button.textContent='Sincronizar '+count+' registro(s) deste dispositivo'}}registrySyncLabel(registrySyncMessage)}
 async function recoverRegistryFromDevice(){
   if(!sharedReady||registryImportBusy)return toast('Aguarde a conexão com a base online.');
   const loc=participantLocationKey(S.currentLocation);
@@ -727,6 +737,9 @@ async function recoverRegistryFromDevice(){
   if(!rows.length)return toast('Não há registros locais pendentes nesta localidade.');
   confirmDialog('Recuperar registros deste dispositivo','Enviar '+rows.length+' registro(s) locais que não estão na base online? Confirme apenas se ainda fazem parte do PINC atual.','Recuperar e sincronizar','confirmRegistryRecovery()',false);
 }
+async function verifyRegistryRowsOnline(rows){
+  try{const snap=await sharedRef.get({source:'server'});if(!snap.exists||snap.metadata.fromCache)return false;const remote=registryMap(snap.data().participants||[]);return rows.every(p=>remote.has(registryKey(p)))}catch(e){registrySyncLabel('Não foi possível verificar a gravação • '+(e.code||'erro de conexão'));return false}
+}
 async function confirmRegistryRecovery(){
   if(!sharedReady||registryImportBusy)return;
   const loc=participantLocationKey(S.currentLocation);
@@ -734,7 +747,7 @@ async function confirmRegistryRecovery(){
   const existing=registryMap(S.participants),rows=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc&&!existing.has(registryKey(p)));
   if(!rows.length)return closeModal();
   registryImportBusy=true;
-  try{S.participants.push(...structuredClone(rows));syncAbsents();persist();closeModal();renderAbs();if(await flushSharedSync())successDialog('Registros sincronizados','Os registros recuperados foram gravados na base online.');else toast('Registros preservados neste dispositivo. Use Atualizar colaboradores para tentar novamente.')}finally{registryImportBusy=false;updateRegistryRecoveryButton()}
+  try{S.participants.push(...structuredClone(rows));syncAbsents();persist();closeModal();renderAbs();if(await flushSharedSync()&&await verifyRegistryRowsOnline(rows))successDialog('Registros sincronizados','Os '+rows.length+' registros recuperados foram confirmados na base online. Acesse o mesmo PINC em outro dispositivo.');else toast('A gravação ainda não foi confirmada na nuvem. Use Atualizar colaboradores para tentar novamente.')}finally{registryImportBusy=false;updateRegistryRecoveryButton()}
 }
 function applyOnlineRegistrySnapshot(data){
   if(!data||!Array.isArray(data.participants)||sharedWrite)return;
@@ -965,7 +978,7 @@ function effectiveParticipantPresence(p){
   if(!p.present&&p.welcomeDone)p.welcomeDone=false;
 }
 function renderAbs(){
-  updateRegistryRecoveryButton();normalizeParticipantLocations();
+  normalizeParticipantLocations();updateRegistryRecoveryButton();
   const allRows=participantsHere(),day=registrySelectedDay(),
     query=normalizeHeaderText(g('registrySearch')?.value||''),
     statusFilter=g('registryStatusFilter')?.value||'all';
@@ -1079,7 +1092,7 @@ function handleParticipantImport(event){
     openDialog('Importar colaboradores',`<div class="hint"><strong>${rows.length}</strong> colaborador(es) encontrados para <b>${esc(importLocation)}</b>. Novos registros entrarão como <b>Presentes</b>; os status já existentes serão preservados.</div><div class="field" style="margin:14px 0"><label for="importAudience">Tipo de colaborador *</label><select id="importAudience"><option value="">Selecione o público</option><option value="Efetivos">Efetivos</option><option value="Aprendizes">Jovens Aprendizes</option><option value="Estagiários">Estagiários</option></select></div><div class="import-preview"><table><thead><tr>${participantHeaderHTML()}</tr></thead><tbody>${preview}</tbody></table></div>`,`<button class="btn secondary" onclick="closeModal();window.__pendingImport=null">Cancelar</button><button class="btn primary" onclick="confirmParticipantImport()">Importar ${rows.length}</button>`)
   };reader.readAsText(file,'UTF-8')
 }
-async function confirmParticipantImport(){if(registryImportBusy)return;const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;syncAbsents();registryImportBusy=true;try{persist();closeModal();renderAbs();if(await flushSharedSync())successDialog('Importação sincronizada',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os dados foram gravados na base online e podem ser acessados nos outros dispositivos.`);else toast('Importação preservada neste dispositivo. Use Atualizar colaboradores para sincronizar.')}finally{registryImportBusy=false}}
+async function confirmParticipantImport(){if(registryImportBusy)return;const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;syncAbsents();registryImportBusy=true;try{persist();closeModal();renderAbs();if(await flushSharedSync()&&await verifyRegistryRowsOnline(rows))successDialog('Importação sincronizada',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os dados foram gravados na base online e podem ser acessados nos outros dispositivos.`);else toast('Importação preservada neste dispositivo. Use Atualizar colaboradores para sincronizar.')}finally{registryImportBusy=false}}
 function attendanceValue(p,day){
   const data=p.attendance||{},key=day===1?'day1':'day2';
   if(Object.prototype.hasOwnProperty.call(data,key)){
