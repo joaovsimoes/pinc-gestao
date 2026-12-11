@@ -342,7 +342,7 @@
 <link rel="stylesheet" href="pinc-management-polish.css?v=20261123-5">
 <link rel="stylesheet" href="pinc-navigation.css?v=20261123-profile-1">
 <link rel="stylesheet" href="pinc-access-editor.css?v=20261123-users-1">
-<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-3">
+<link rel="stylesheet" href="/pinc-mobile.css?v=20261202-3"><link rel="stylesheet" href="/pinc-kits.css?v=20261211-1">
 </head><body>
 <div class="app">
 <aside class="sidebar">
@@ -353,6 +353,7 @@
     <button data-view="registros"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h4"/></svg></span><b>Registros</b></button>
     <button data-view="acolhimento"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-8-4.7-9.2-10.3C1.8 6.7 4.1 3.4 7.6 3.5c2 0 3.2 1 4.4 2.3 1.2-1.3 2.4-2.3 4.4-2.3 3.5-.1 5.9 3.2 4.8 7.2C20 16.3 12 21 12 21Z"/><path d="m9 12 2 2 4-4"/></svg></span><b>Acolhimento</b></button>
     <button data-view="stars-cadastro"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2H3.5ZM16 5.2a3 3 0 0 1 0 5.7M17 14a5 5 0 0 1 4 5v1h-3"/></svg></span><b>Acolhe+</b></button>
+    <button data-view="kits"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9M7.5 5.2l9 4.5"/></svg></span><b>Kits</b><span id="kitBadge" hidden></span></button>
     <button data-view="relatorios"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="13" width="3" height="5" rx=".5"/><rect x="12" y="9" width="3" height="9" rx=".5"/><rect x="17" y="5" width="3" height="13" rx=".5"/></svg></span><b>Relatórios</b></button>
     <button data-view="niveis"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5 20 6v6c0 5-3.2 7.8-8 10-4.8-2.2-8-5-8-10V6z"/><path d="m8 12 2.5 2.5L16 9"/></svg></span><b>Níveis</b></button>
     <button data-view="configuracoes"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.4 2.8h5.2l.7 2.4c.6.2 1.1.5 1.6.9l2.3-.7 2.6 4.4-1.7 1.8c.1.6.1 1.3 0 1.9l1.7 1.8-2.6 4.4-2.3-.7c-.5.4-1 .7-1.6.9l-.7 2.4H9.4l-.7-2.4c-.6-.2-1.1-.5-1.6-.9l-2.3.7-2.6-4.4 1.7-1.8a8 8 0 0 1 0-1.9l-1.7-1.8 2.6-4.4 2.3.7c.5-.4 1-.7 1.6-.9z"/><circle cx="12" cy="12.5" r="2.6"/></svg></span><b>Configurações</b></button>
@@ -454,6 +455,16 @@
     </table>
   </div>
   <div class="registry-day-footer"><span id="registryDaySummary">Selecione um dia para filtrar os registros de presença.</span><span>Comunicados preparados: <strong id="mailCount">0</strong> · Ausentes no dia selecionado: <strong id="absCount">0</strong></span></div>
+</section>
+<section class="view" id="kits">
+  <div class="page-head kit-head"><div><h2>Kits</h2><p>Controle de estoque, reservas e pedidos de separação.</p><p class="kit-sync" id="kitNote" role="status">Conectando à base online...</p></div><div class="kit-top-actions"><span class="chip" id="kitLocation">—</span><button class="btn secondary" type="button" data-kit-action="refresh">Atualizar</button><button class="btn secondary" type="button" data-kit-action="create" data-kit-write>+ Cadastrar kit</button><button class="btn primary" type="button" data-kit-action="reserve" data-kit-write>+ Novo pedido</button></div></div>
+  <div class="kit-tabs" role="tablist" aria-label="Gestão de kits"><button type="button" role="tab" data-kit-tab="overview">Visão geral</button><button type="button" role="tab" data-kit-tab="stock">Estoque</button><button type="button" role="tab" data-kit-tab="orders">Pedidos</button></div>
+  <div class="kit-kpis"><div class="card"><small>Tipos cadastrados</small><strong id="kitTotal">0</strong></div><div class="card"><small>Unidades disponíveis</small><strong id="kitAvailable">0</strong></div><div class="card"><small>Unidades reservadas</small><strong id="kitReserved">0</strong></div><div class="card kit-warning"><small>Kits no limite mínimo</small><strong id="kitLow">0</strong></div></div>
+  <div class="kit-alert" id="kitAlert" role="status" hidden><strong>⚠ Atenção: reposição necessária</strong><span id="kitAlertText"></span></div>
+  <div data-kit-panel="overview"><div class="kit-charts"><article class="card kit-chart"><h3>Estoque disponível por kit</h3><p class="kit-muted">A marca vertical representa o limite mínimo.</p><div id="kitStockChart"></div></article><article class="card kit-chart"><h3>Movimentações nos últimos 6 meses</h3><p class="kit-muted">Entradas, devoluções e saídas por mês.</p><div class="kit-months" id="kitMovementChart"></div><div class="kit-legend"><span><i></i>Entradas</span><span><i></i>Saídas</span></div></article></div></div>
+  <div data-kit-panel="stock" hidden><div class="kit-tools"><input id="kitSearch" type="search" placeholder="Pesquisar kits..." aria-label="Pesquisar kits"><select id="kitStockFilter" aria-label="Filtrar estoque"><option value="all">Todos os kits</option><option value="low">Estoque no mínimo</option></select></div><span id="kitEmptyHint" hidden></span><div class="kit-grid" id="kitCards"></div></div>
+  <div data-kit-panel="orders" hidden><div class="kit-tools"><input id="kitOrderSearch" type="search" placeholder="Pesquisar pedido ou kit..." aria-label="Pesquisar pedidos"><select id="kitOrderFilter" aria-label="Status do pedido"><option value="all">Todos os status</option><option value="reserved">Reservados</option><option value="separated">Separados</option><option value="delivered">Entregues</option><option value="cancelled">Cancelados</option></select></div><div id="kitOrders"></div></div>
+  <dialog id="kitDialog"><form id="kitForm"><div class="kit-dialog-head"><h3 id="kitDialogTitle"></h3><button type="button" data-kit-action="close" aria-label="Fechar">×</button></div><div id="kitDialogBody"></div><p id="kitDialogError" role="alert"></p><div class="kit-dialog-footer"><button type="button" class="btn secondary" data-kit-action="close">Cancelar</button><button type="submit" class="btn primary" id="kitDialogSubmit">Confirmar</button></div></form></dialog>
 </section>
 <section class="view" id="relatorios">
   <div class="page-head"><div><h2>Relatórios</h2><p>Desvios do cronograma e oportunidades de melhoria.</p></div><div class="head-actions"><span class="chip" id="toleranceChip">Tolerância ±10 min</span><button class="btn secondary" onclick="openReportReset()">↻ Resetar relatório</button><button class="btn primary" onclick="downloadReportPDF()">↓ Emitir PDF</button></div></div>
@@ -1820,5 +1831,5 @@ window.PINC_REFRESH_NOTIFICATION_BADGE=function(count){
   const btn=document.getElementById('pincAdminNotice');if(btn)btn.title=n?n+' avisos não lidos do PINC':'Ver histórico de avisos do PINC';
 };
 renderLocationSelect();applyManagementAccessProfile();window.PINC_PROFILE?.init();hydrateSettings();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);renderAgenda();renderAbs();renderReports();renderSettingsLists();setInterval(renderLiveProgress,1000);setInterval(renderReports,1500);initSharedCloud();initPortalRegistration();initPincDays();setInterval(()=>{if(document.querySelector("#calendario.view.active"))renderPincDays()},60000);
-</script><script src="/pinc-mobile.js?v=20261202-3"></script>
+</script><script src="/pinc-kits.js?v=20261211-1"></script><script src="/pinc-mobile.js?v=20261202-3"></script>
 </body></html>
