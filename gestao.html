@@ -434,7 +434,7 @@
     <div class="card kpi"><small>Presentes no Dia 2</small><strong id="day2PresentCount">0</strong><span>efetivos confirmados</span></div>
     <div class="card kpi"><small>Pendentes</small><strong id="pendingAttendanceCount">0</strong><span>confirmações ainda não realizadas</span></div>
   </div>
-  <div class="card panel" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><strong id="registryLocationSummary" style="font-size:13px">Colaboradores da localidade</strong><button type="button" class="btn secondary" onclick="resetRegistryFilters();renderAbs();refreshRegistryOnline()">Atualizar colaboradores</button></div>
+  <div class="card panel" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><strong id="registryLocationSummary" style="font-size:13px">Colaboradores da localidade</strong><button type="button" class="btn secondary" onclick="resetRegistryFilters();renderAbs();refreshRegistryOnline()">Atualizar colaboradores</button><span id="registrySyncStatus" role="status" style="font-size:11px;color:#667189">Conectando à base online...</span><button id="registryRecoverButton" type="button" class="btn secondary" hidden onclick="recoverRegistryFromDevice()">Recuperar registros locais</button></div>
   <div class="card panel registry-day-guide">
     <div class="registry-day-guide-icon" aria-hidden="true">✓</div>
     <div><strong>Presença por dia</strong><p>Marque cada colaborador como <b>Presente</b>, <b>Ausente</b> ou <b>Pendente</b> em cada dia. A marcação do Dia 1 não preenche automaticamente o Dia 2. Presenças já registradas anteriormente são preservadas como referência do Dia 1.</p></div>
@@ -681,9 +681,132 @@ function localHasAgenda(){const a=S.agenda||{};return !!((a.efetivos?.[1]?.lengt
 function cloudHasAgenda(d){const a=d?.agenda||{};return !!((a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
 function sharedPayload(){return{locations:firestoreSafeGestao(structuredClone(S.locations||[])),reports:firestoreSafeGestao(structuredClone(S.reports||[])),participants:firestoreSafeGestao(structuredClone(S.participants||[])),absents:firestoreSafeGestao(structuredClone(S.absents||[])),updatedAtMillis:Date.now(),updatedBy:'gestao'}}
 function saveLocalSharedSnapshot(){try{const payload=JSON.stringify(S);localStorage.setItem(STORAGE,payload);localStorage.setItem(BACKUP_STORAGE,payload)}catch(e){}}
-function applySharedCore(data){if(!data)return;if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);if(Array.isArray(data.reports))S.reports=structuredClone(data.reports);if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);normalizeParticipantLocations();if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);if(!S.locations.some(l=>l.name===S.currentLocation))S.currentLocation=S.locations[0]?.name||S.currentLocation;try{const auth=window.parent&&window.parent.PINC_AUTH_USER;if(auth?.location&&!isMaster())S.currentLocation=auth.location}catch(e){}ensureLocationStores();if(!S.agendasByLocation[S.currentLocation])S.agendasByLocation[S.currentLocation]=emptyAgenda();if(!S.liveByLocation[S.currentLocation])S.liveByLocation[S.currentLocation]=emptyLive();S.agenda=structuredClone(S.agendasByLocation[S.currentLocation]);S.live=structuredClone(S.liveByLocation[S.currentLocation]);applyLocationAgendaPolicy();lastSharedSignature=sharedSignature();saveLocalSharedSnapshot();renderLocationSelect();renderAgenda();renderAbs();renderReports();renderSettingsLists();}
-async function initSharedCloud(){try{if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');sharedReady=false;await initManagementResets();await syncAccessSnapshotOnInit();let bootstrapParticipants=false;try{const snap=await sharedRef.get(),cloud=snap.exists?snap.data():null;if(cloud)applySharedCore(cloud);else lastSharedSignature=sharedSignature();bootstrapParticipants=!Array.isArray(cloud?.participants)&&(S.participants||[]).length>0}catch(coreErr){console.warn('PINC shared core fallback indisponível',coreErr);lastSharedSignature=sharedSignature()}await loadLocationAgendaFromCloud(S.currentLocation);snapshotCurrentLocationState();sharedReady=true;if(bootstrapParticipants){lastSharedSignature='';scheduleSharedSync()}lastAgendaRealtimeSignature='';scheduleAgendaRealtime();if(sharedUnsub)sharedUnsub();sharedUnsub=sharedRef.onSnapshot(s=>{if(!s.exists)return;const d=s.data(),sig=JSON.stringify({tolerance:S.settings?.tolerance,locations:d.locations,reports:d.reports,participants:Array.isArray(d.participants)?d.participants:S.participants,absents:Array.isArray(d.absents)?d.absents:S.absents,migrations:S._migrations});if(!s.metadata?.hasPendingWrites&&sig!==lastSharedSignature)applySharedCore(d)},e=>console.warn('PINC shared listener',e))}catch(e){console.error('PINC shared init',e);try{if(sharedDb&&sharedAuthUser){sharedReady=true;lastAgendaRealtimeSignature='';scheduleAgendaRealtime()}}catch(_){}}}
-function scheduleSharedSync(){if(!sharedReady||!sharedRef)return;const sig=sharedSignature();if(!sig||sig===lastSharedSignature)return;clearTimeout(sharedSyncTimer);sharedSyncTimer=setTimeout(async()=>{try{const payload=sharedPayload();await sharedRef.set(payload,{merge:true});lastSharedSignature=sharedSignature()}catch(e){console.warn('PINC shared core write',e)}},250)}
+function applySharedCore(data){if(!data)return;if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);if(Array.isArray(data.reports))S.reports=structuredClone(data.reports);if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);normalizeParticipantLocations();if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);if(!S.locations.some(l=>l.name===S.currentLocation))S.currentLocation=S.locations[0]?.name||S.currentLocation;try{const auth=window.parent&&window.parent.PINC_AUTH_USER;if(auth?.location&&!isMaster())S.currentLocation=auth.location}catch(e){}ensureLocationStores();if(!S.agendasByLocation[S.currentLocation])S.agendasByLocation[S.currentLocation]=emptyAgenda();if(!S.liveByLocation[S.currentLocation])S.liveByLocation[S.currentLocation]=emptyLive();S.agenda=structuredClone(S.agendasByLocation[S.currentLocation]);S.live=structuredClone(S.liveByLocation[S.currentLocation]);applyLocationAgendaPolicy();lastSharedSignature=sharedSignature();sharedBaseline=sharedPayload();saveLocalSharedSnapshot();renderLocationSelect();renderAgenda();renderAbs();renderReports();renderSettingsLists();}
+let sharedBaseline=null,sharedWrite=null,registryImportBusy=false;
+const REGISTRY_RECOVERY_KEY='pinc-registry-recovery-v1';
+const sameRegistryValue=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function registryKey(p){return participantLocationKey(p.location)+'|'+String(p.matricula||'').trim()}
+function registryMap(rows){return new Map((rows||[]).map(p=>[registryKey(p),p]))}
+function mergeRegistryRows(base,local,remote){
+  const before=registryMap(base),after=registryMap(local),result=registryMap(remote);
+  for(const [key,old] of before){if(!after.has(key))result.delete(key)}
+  for(const [key,row] of after){
+    const old=before.get(key);if(old&&sameRegistryValue(old,row))continue;
+    const current=result.get(key);
+    if(!old){if(!current)result.set(key,structuredClone(row));else{const next={...current};for(const f of ['company','name','matricula','role','cdc','manager','cdcDescription','audience','location'])if(row[f]!==undefined)next[f]=row[f];result.set(key,next)}continue}
+    if(!current)continue;
+    const next={...current};
+    for(const field of new Set([...Object.keys(old),...Object.keys(row)])){
+      if(sameRegistryValue(old[field],row[field]))continue;
+      if(field==='attendance'&&row.attendance&&typeof row.attendance==='object'){
+        next.attendance={...(current.attendance||{})};
+        for(const day of Object.keys(row.attendance))if(!sameRegistryValue(old.attendance?.[day],row.attendance[day]))next.attendance[day]=row.attendance[day];
+      }else if(row[field]===undefined)delete next[field];else next[field]=row[field];
+    }
+    if(next.attendance?.schema===2)effectiveParticipantPresence(next);
+    result.set(key,next);
+  }
+  return [...result.values()];
+}
+function registryAbsents(rows){return rows.filter(p=>!p.present).map(p=>({name:p.name,matricula:p.matricula||'—',cdc:p.cdc||'—',cdcDescription:p.cdcDescription||p.cdc||'—',manager:p.manager||'Não informado',audience:p.audience||'Efetivos',company:p.company||'—',note:p.note||'',location:p.location||S.currentLocation}))}
+function registrySyncLabel(message){const el=g('registrySyncStatus');if(el)el.textContent=message}
+function registryRecoveryRows(){try{return JSON.parse(localStorage.getItem(REGISTRY_RECOVERY_KEY)||'[]')}catch(e){return []}}
+function rememberUnsyncedRegistry(local,remote){
+  const online=registryMap(remote),missing=registryMap(registryRecoveryRows());
+  for(const p of local||[])if(p.matricula&&p.location&&!online.has(registryKey(p)))missing.set(registryKey(p),p);
+  for(const k of online.keys())missing.delete(k);
+  try{localStorage.setItem(REGISTRY_RECOVERY_KEY,JSON.stringify([...missing.values()]))}catch(e){console.warn('PINC local recovery unavailable',e)}
+  updateRegistryRecoveryButton();
+}
+function updateRegistryRecoveryButton(){const button=g('registryRecoverButton');if(button){const loc=participantLocationKey(S.currentLocation);button.hidden=!registryRecoveryRows().some(p=>participantLocationKey(p.location)===loc)}}
+async function recoverRegistryFromDevice(){
+  if(!sharedReady||registryImportBusy)return toast('Aguarde a conexão com a base online.');
+  const loc=participantLocationKey(S.currentLocation);
+  if(!isMaster()&&participantLocationKey(managementAuth()?.location)!==loc)return;
+  const existing=registryMap(S.participants),rows=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc&&!existing.has(registryKey(p)));
+  if(!rows.length)return toast('Não há registros locais pendentes nesta localidade.');
+  confirmDialog('Recuperar registros deste dispositivo','Enviar '+rows.length+' registro(s) locais que não estão na base online? Confirme apenas se ainda fazem parte do PINC atual.','Recuperar e sincronizar','confirmRegistryRecovery()',false);
+}
+async function confirmRegistryRecovery(){
+  if(!sharedReady||registryImportBusy)return;
+  const loc=participantLocationKey(S.currentLocation);
+  if(!isMaster()&&participantLocationKey(managementAuth()?.location)!==loc)return;
+  const existing=registryMap(S.participants),rows=registryRecoveryRows().filter(p=>participantLocationKey(p.location)===loc&&!existing.has(registryKey(p)));
+  if(!rows.length)return closeModal();
+  registryImportBusy=true;
+  try{S.participants.push(...structuredClone(rows));syncAbsents();persist();closeModal();renderAbs();if(await flushSharedSync())successDialog('Registros sincronizados','Os registros recuperados foram gravados na base online.');else toast('Registros preservados neste dispositivo. Use Atualizar colaboradores para tentar novamente.')}finally{registryImportBusy=false;updateRegistryRecoveryButton()}
+}
+async function initSharedCloud(){
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);
+    const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
+    sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');sharedReady=false;
+    const deviceRows=structuredClone(S.participants||[]);
+    await initManagementResets();await syncAccessSnapshotOnInit();
+    const snap=await sharedRef.get({source:'server'}),cloud=snap.exists?snap.data():null;
+    if(Array.isArray(cloud?.participants)){
+      rememberUnsyncedRegistry(deviceRows,cloud.participants);
+      applySharedCore(cloud);
+    }else{
+      if(cloud)applySharedCore(cloud);
+      sharedBaseline={...sharedPayload(),participants:[],absents:[]};
+      lastSharedSignature='';
+    }
+    await loadLocationAgendaFromCloud(S.currentLocation);snapshotCurrentLocationState();
+    sharedReady=true;registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
+    if(!Array.isArray(cloud?.participants))scheduleSharedSync();
+    lastAgendaRealtimeSignature='';scheduleAgendaRealtime();
+    if(sharedUnsub)sharedUnsub();
+    sharedUnsub=sharedRef.onSnapshot({includeMetadataChanges:true},s=>{
+      if(s.metadata.hasPendingWrites||s.metadata.fromCache||!s.exists)return;
+      if(sharedWrite||sharedSignature()!==lastSharedSignature)return;
+      const d=s.data();
+      if(!sameRegistryValue(sharedBaseline?.participants,d.participants)||!sameRegistryValue(sharedBaseline?.locations,d.locations)||!sameRegistryValue(sharedBaseline?.reports,d.reports)||!sameRegistryValue(sharedBaseline?.absents,d.absents)){applySharedCore(d);updateRegistryRecoveryButton()}
+      registrySyncLabel('Sincronizado com a base online');
+    },e=>{console.warn('PINC shared listener',e);registrySyncLabel('Conexão indisponível')});
+  }catch(e){console.error('PINC shared init',e);sharedReady=false;registrySyncLabel('Base online indisponível • Atualize para reconectar')}
+}
+function scheduleSharedSync(){
+  if(!sharedReady||!sharedRef||sharedSignature()===lastSharedSignature)return;
+  registrySyncLabel('Sincronização pendente');clearTimeout(sharedSyncTimer);sharedSyncTimer=setTimeout(()=>flushSharedSync(),250);
+}
+async function flushSharedSync(){
+  clearTimeout(sharedSyncTimer);
+  if(!sharedReady||!sharedRef||!sharedBaseline)return false;
+  if(sharedWrite){const ok=await sharedWrite;if(!ok)return false;return flushSharedSync()}
+  if(sharedSignature()===lastSharedSignature)return true;
+  const base=structuredClone(sharedBaseline),local=sharedPayload();
+  registrySyncLabel('Sincronizando...');
+  sharedWrite=(async()=>{
+    try{
+      const merged=await sharedDb.runTransaction(async tx=>{
+        const snap=await tx.get(sharedRef),remote=snap.exists?snap.data():{};
+        const participants=mergeRegistryRows(base.participants,local.participants,remote.participants);
+        const payload={
+          locations:!sameRegistryValue(base.locations,local.locations)?local.locations:(remote.locations||local.locations),
+          reports:!sameRegistryValue(base.reports,local.reports)?local.reports:(remote.reports||local.reports),
+          participants,absents:registryAbsents(participants),updatedAtMillis:Date.now(),updatedBy:'gestao'
+        };
+        tx.set(sharedRef,firestoreSafeGestao(payload),{merge:true});return payload;
+      });
+      const current=sharedPayload();
+      const rebased=mergeRegistryRows(local.participants,current.participants,merged.participants);
+      S.participants=rebased;normalizeParticipantLocations();syncAbsents();
+      if(sameRegistryValue(current.locations,local.locations))S.locations=merged.locations;
+      if(sameRegistryValue(current.reports,local.reports))S.reports=merged.reports;
+      sharedBaseline=structuredClone(merged);
+      const pending=!sameRegistryValue(rebased,merged.participants)||!sameRegistryValue(S.locations,merged.locations)||!sameRegistryValue(S.reports,merged.reports);
+      lastSharedSignature=pending?'':sharedSignature();
+      saveLocalSharedSnapshot();rememberUnsyncedRegistry([],merged.participants);
+      renderAbs();renderReports();renderWelcome();registrySyncLabel(pending?'Sincronização pendente':'Sincronizado com a base online');
+      return true;
+    }catch(e){console.warn('PINC shared core write',e);rememberUnsyncedRegistry(S.participants,base.participants);registrySyncLabel('Não sincronizado • Toque em Atualizar colaboradores');toast('Não foi possível gravar na base online. Os dados locais foram preservados.');return false}
+  })();
+  const ok=await sharedWrite;sharedWrite=null;
+  if(ok&&sharedSignature()!==lastSharedSignature)scheduleSharedSync();
+  return ok;
+}
+
 
 function normalizeCdc(v,idx=0){const d=String(v||'').replace(/\D/g,'');return d}
 function migrate(raw){const x=raw&&typeof raw==='object'?raw:structuredClone(DEFAULT);if(!x.apprenticeShift)x.apprenticeShift='matutino';if(Array.isArray(x.agenda?.aprendizes))x.agenda.aprendizes={matutino:x.agenda.aprendizes,vespertino:structuredClone(DEFAULT.agenda.aprendizes.vespertino)};if(!x.agenda?.aprendizes?.matutino)x.agenda.aprendizes=structuredClone(DEFAULT.agenda.aprendizes);if(!x.live)x.live=structuredClone(DEFAULT.live);const legacyAgenda=structuredClone(x.agenda||DEFAULT.agenda),legacyLive=structuredClone(x.live||DEFAULT.live);if(!x.agendasByLocation||typeof x.agendasByLocation!=='object'){x.agendasByLocation={'Anápolis':legacyAgenda}}if(!x.liveByLocation||typeof x.liveByLocation!=='object'){x.liveByLocation={'Anápolis':legacyLive}}for(const loc of (x.locations||DEFAULT.locations)){if(!x.agendasByLocation[loc.name])x.agendasByLocation[loc.name]=structuredClone(DEFAULT.agenda);if(!x.liveByLocation[loc.name])x.liveByLocation[loc.name]=structuredClone(DEFAULT.live)}for(const a of Object.values(x.agendasByLocation)){if(!a||typeof a!=='object')continue;a.estagiarios ||= structuredClone(DEFAULT.agenda.estagiarios);if(!Array.isArray(a.estagiarios.unico)){const old=[...(a.estagiarios.matutino||[]),...(a.estagiarios.vespertino||[])];a.estagiarios.unico=old.filter((v,i)=>old.findIndex(w=>JSON.stringify(v)===JSON.stringify(w))===i)}}
@@ -724,8 +847,10 @@ function consumeManagementState(raw){
 if(syncChannel)syncChannel.onmessage=e=>{consumeManagementState(e.data);renderAgenda();renderReports();renderWelcome()};
 window.addEventListener('storage',e=>{if((e.key===STORAGE||e.key===BACKUP_STORAGE)&&e.newValue){consumeManagementState(JSON.parse(e.newValue));renderAgenda();renderReports();renderWelcome()}});
 window.addEventListener('beforeunload',()=>persist({broadcast:false}));
+window.addEventListener('online',()=>{if(sharedReady)flushSharedSync();else initSharedCloud()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('#registros.view.active'))refreshRegistryOnline()});
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2300)}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='registros')renderAbs();if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome()}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='registros'){renderAbs();if(sharedReady)refreshRegistryOnline()}if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome()}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
 function list(){const agenda=S.agenda||emptyAgenda();const selected=S.audience==='efetivos'?agenda.efetivos?.[S.day]:agenda[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift];return Array.isArray(selected)?selected:[]}
 function currentLive(){return S.audience==='efetivos'?(S.live.efetivos?.[S.day]||{completed:0,activeIndex:0,activePct:0}):(S.live[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift]||{completed:0,activeIndex:0,activePct:0})}
 function progressData(){const a=list(),l=currentLive();const total=a.reduce((s,x)=>s+(+x[3]||0),0)||1;let done=0;for(let i=0;i<Math.min(l.completed,a.length);i++)done+=+a[i][3]||0;if(l.activeIndex<a.length&&l.activeIndex>=l.completed)done+=(+a[l.activeIndex][3]||0)*Math.max(0,Math.min(100,+l.activePct||0))/100;const pct=Math.min(100,Math.round(done/total*100));const current=a[l.activeIndex]?.[0]||((l.completed>=a.length)?'PINC concluído':'Aguardando início');return{pct,current,completed:Math.min(l.completed,a.length),totalStages:a.length}}
@@ -790,7 +915,7 @@ function participantLocationKey(value){const k=locationKey(value);if(k==='anp'||
 function participantsHere(){const loc=participantLocationKey(isMaster()?S.currentLocation:managementAuth()?.location);return loc?(S.participants||[]).filter(p=>participantLocationKey(p.location)===loc):[]}
 function normalizeParticipantLocations(){for(const p of S.participants||[]){const match=(S.locations||[]).find(l=>participantLocationKey(l.name)===participantLocationKey(p.location)||participantLocationKey(l.code)===participantLocationKey(p.location));if(match)p.location=match.name}}
 function resetRegistryFilters(){for(const id of ['registryAudienceFilter','registryStatusFilter'])if(g(id))g(id).value='all';if(g('registrySearch'))g('registrySearch').value=''}
-async function refreshRegistryOnline(){if(!sharedRef){toast('Base online ainda indisponível.');return}try{const snap=await sharedRef.get({source:'server'});if(snap.exists&&!snap.metadata.hasPendingWrites){if(sharedSignature()!==lastSharedSignature){toast('Há alterações locais aguardando sincronização.');return}applySharedCore(snap.data());}renderAbs();toast('Registros da localidade atualizados.')}catch(e){toast('Não foi possível consultar a base online.')}}
+async function refreshRegistryOnline(){try{if(!sharedReady){await initSharedCloud();if(!sharedReady)return toast('Base online ainda indisponível.')}if(!await flushSharedSync())return;const snap=await sharedRef.get({source:'server'});if(snap.exists&&!snap.metadata.hasPendingWrites&&sharedSignature()===lastSharedSignature)applySharedCore(snap.data());renderAbs();updateRegistryRecoveryButton();registrySyncLabel('Sincronizado com a base online');toast('Registros da localidade atualizados.')}catch(e){registrySyncLabel('Conexão indisponível');toast('Não foi possível consultar a base online.')}}
 function absentHere(){return participantsHere().filter(p=>!p.present)}
 function syncAbsents(){S.absents=(S.participants||[]).filter(p=>!p.present).map(p=>({name:p.name,matricula:p.matricula||'—',cdc:p.cdc||'—',cdcDescription:p.cdcDescription||p.cdc||'—',manager:p.manager||'Não informado',audience:p.audience||'Efetivos',company:p.company||'—',note:p.note||'',location:p.location||S.currentLocation}))}
 function registrySelectedDay(){return g('registryDay')?.value==='2'?2:1}
@@ -807,7 +932,7 @@ function effectiveParticipantPresence(p){
   if(!p.present&&p.welcomeDone)p.welcomeDone=false;
 }
 function renderAbs(){
-  normalizeParticipantLocations();
+  updateRegistryRecoveryButton();normalizeParticipantLocations();
   const allRows=participantsHere(),day=registrySelectedDay(),
     query=normalizeHeaderText(g('registrySearch')?.value||''),
     statusFilter=g('registryStatusFilter')?.value||'all';
@@ -921,7 +1046,7 @@ function handleParticipantImport(event){
     openDialog('Importar colaboradores',`<div class="hint"><strong>${rows.length}</strong> colaborador(es) encontrados para <b>${esc(importLocation)}</b>. Novos registros entrarão como <b>Presentes</b>; os status já existentes serão preservados.</div><div class="field" style="margin:14px 0"><label for="importAudience">Tipo de colaborador *</label><select id="importAudience"><option value="">Selecione o público</option><option value="Efetivos">Efetivos</option><option value="Aprendizes">Jovens Aprendizes</option><option value="Estagiários">Estagiários</option></select></div><div class="import-preview"><table><thead><tr>${participantHeaderHTML()}</tr></thead><tbody>${preview}</tbody></table></div>`,`<button class="btn secondary" onclick="closeModal();window.__pendingImport=null">Cancelar</button><button class="btn primary" onclick="confirmParticipantImport()">Importar ${rows.length}</button>`)
   };reader.readAsText(file,'UTF-8')
 }
-function confirmParticipantImport(){const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;syncAbsents();persist();closeModal();renderAbs();successDialog('Importação concluída',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os status já existentes foram preservados.`)}
+async function confirmParticipantImport(){if(registryImportBusy)return;const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;syncAbsents();registryImportBusy=true;try{persist();closeModal();renderAbs();if(await flushSharedSync())successDialog('Importação sincronizada',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os dados foram gravados na base online e podem ser acessados nos outros dispositivos.`);else toast('Importação preservada neste dispositivo. Use Atualizar colaboradores para sincronizar.')}finally{registryImportBusy=false}}
 function attendanceValue(p,day){
   const data=p.attendance||{},key=day===1?'day1':'day2';
   if(Object.prototype.hasOwnProperty.call(data,key)){
