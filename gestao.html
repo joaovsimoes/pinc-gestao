@@ -971,11 +971,47 @@ function roomReport(){
  const rows=sortedRooms(),r=S.agenda.rooms;
  if(!twoRooms()||!rows.length)return toast('Não há efetivos para emitir o relatório.');
  const logo=document.querySelector('.brand img').src;
- const cols=[['name','Colaborador'],['room','Sala'],['matricula','Matrícula'],['company','Empresa'],['role','Cargo'],['cdc','CDC'],['manager','Gestor imediato']];
- const counts=['A','B'].map(k=>esc(r[k])+' · '+rows.filter(p=>p.room===k).length+'/'+(Number(r['cap'+k])||'—')).join(' &nbsp; | &nbsp; ');
+ const groups=['A','B'];
+ const pending=rows.filter(p=>!groups.includes(p.room)).length;
+ const stamp=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+ const venue=k=>String(r[k]||'').replace(/^grupo\s+([ab])\s*\|\s*/i,(all,letter)=>letter.toUpperCase()===k?'':all).trim()||('Sala '+k);
+ const occupancy=groups.map(k=>{
+   const count=rows.filter(p=>p.room===k).length,cap=Number(r['cap'+k])||0;
+   return `<div class="metric"><span>Grupo ${k} &nbsp;·&nbsp; ${esc(venue(k))}</span><b>${count}</b> de ${cap||'—'} vagas</div>`
+ }).join('');
+ const entries=rows.map(p=>{
+   const cell=k=>esc(p[k]||'—');
+   const room=groups.includes(p.room)?`<strong>${p.room}</strong> ${esc(venue(p.room))}`:'<em>Sem sala</em>';
+   return `<tr><td>${cell('name')}</td><td>${cell('matricula')}</td><td>${room}</td><td>${cell('company')}</td><td>${cell('role')}</td><td>${cell('cdc')}</td><td>${cell('manager')}</td></tr>`
+ }).join('');
  const page=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>PINC - Distribuição por sala - Anápolis</title><style>
- @page{size:A4 landscape;margin:12mm}body{font:10pt Arial;color:#282138;margin:0}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid}td,th{text-align:left;overflow-wrap:anywhere;padding:7px;border-bottom:1px solid #ddd8eb}th{color:#5823a7;background:#f3eeff}td:nth-child(2){font-weight:bold;color:#5823a7}thead td{padding:0 0 12px}img{float:right;width:130px}h1{font-size:17pt;margin:0 0 6px}p{margin:6px 0 0}button{padding:12px;margin:12px 0}@media print{button{display:none}}@media screen{body{margin:24px}}
- </style></head><body><button onclick="window.print()">Imprimir ou salvar em PDF</button><table><colgroup>${[20,15,9,12,16,9,19].map(w=>'<col style="width:'+w+'%">').join('')}</colgroup><thead><tr><td colspan="7"><img src="${esc(logo)}" alt="PINC"><h1>Distribuição por sala</h1>Anápolis · Efetivos · ${rows.length} participantes · Emissão em ${new Date().toLocaleString('pt-BR')}<p>${counts} &nbsp; | &nbsp; Sem sala · ${rows.filter(p=>!p.room).length}</p></td></tr><tr>${cols.map(c=>'<th>'+c[1]+'</th>').join('')}</tr></thead><tbody>${rows.map(p=>'<tr>'+cols.map(([k])=>'<td>'+esc(k==='room'?(r[p.room]||'Sem sala'):(p[k]||'—'))+'</td>').join('')+'</tr>').join('')}</tbody></table></body></html>`;
+ @page{size:A4 landscape;margin:11mm 10mm 13mm;@bottom-left{content:"PINC    /    Uso interno";font:8pt Arial;color:#555969}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt Arial;color:#555969}}
+ *{box-sizing:border-box}body{margin:0;color:#20263a;font:9pt/1.35 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid}td,th{text-align:left;overflow-wrap:anywhere}
+ .mast{padding:0 0 12px;border-top:3px solid #7121cd}
+ header{display:flex;align-items:center;gap:22px;padding:16px 0}
+ img{width:116px;height:auto}h1{margin:0;font-size:18pt;letter-spacing:-.55pt;line-height:1.18}
+ .title{flex:1;padding-left:20px;border-left:1px solid #d9dce6}
+ .meta,.date{color:#535e73;font-size:9pt;margin-top:4px}.date{text-align:right;margin:0}
+ small,.metric span{display:block;color:#576078;font-size:8pt;font-weight:600;letter-spacing:.25pt;margin-bottom:3px}
+ .summary{display:grid;grid-template-columns:17% 33% 33% 17%;padding:10px 0;border:1px solid #dedfeb;border-radius:9px;background:#f8f8fc}
+ .metric{padding:0 15px;color:#555d72;align-self:stretch}.metric+.metric{border-left:1px solid #daddec}
+ .metric b{font-size:15pt;color:#222840;line-height:1.1;margin-right:3px}.metric:first-child b{color:#6621bd}
+ .alert b,em{color:#9a4109;font-style:normal;font-weight:bold}
+ th{background:#292641;color:white;border-bottom:1.5px solid #403b5c;padding:9px 7px;font-size:8.4pt;font-weight:600}
+ th:first-child{border-radius:6px 0 0 0}th:last-child{border-radius:0 6px 0 0}
+ tbody td{padding:8px 7px;border-bottom:1px solid #e2e5ed;font-size:8.3pt;color:#404a60}
+ tbody tr:nth-child(even){background:#f7f8fb}tbody td:first-child{color:#20263a;font-weight:600}
+ tbody td:nth-child(3){color:#382d55;padding-left:31px;position:relative}
+ strong{position:absolute;left:6px;top:50%;transform:translateY(-50%);width:19px;line-height:18px;text-align:center;border:1px solid #d9c7fa;border-radius:5px;background:#f1ebff;color:#5920a5}
+ button{background:#6222bb;border:0;color:white;border-radius:7px;padding:12px 18px;font-weight:bold;cursor:pointer}
+ @media screen{body{background:#eef0f6;padding:24px}main,nav{min-width:980px;max-width:1320px;margin:auto}main{background:white;padding:34px;box-shadow:0 4px 25px #21274112}nav{text-align:right;margin-bottom:14px}}
+ @media print{nav{display:none}th{color:#24243c;background:#eaeaf4}}
+ </style></head><body><nav><button onclick="window.print()">Imprimir ou salvar em PDF</button></nav>
+ <main><table><colgroup>${[21,9,16,13,16,7,18].map(n=>'<col style="width:'+n+'%">').join('')}</colgroup>
+ <thead><tr><td class="mast" colspan="7"><header><img src="${esc(logo)}" alt="PINC"><div class="title"><h1>Distribuição por sala</h1><div class="meta">Anápolis &nbsp; / &nbsp; Efetivos</div></div><div class="date"><small>Emissão</small>${stamp}</div></header>
+ <div class="summary"><div class="metric"><span>Participantes</span><b>${rows.length}</b></div>${occupancy}<div class="metric ${pending?'alert':''}"><span>Sem sala</span><b>${pending}</b></div></div></td></tr>
+ <tr><th>Colaborador</th><th>Matrícula</th><th>Sala</th><th>Empresa</th><th>Cargo</th><th>CDC</th><th>Gestor imediato</th></tr></thead><tbody>${entries}</tbody></table></main></body></html>`;
  const w=window.open('','_blank');if(!w)return toast('Permita a abertura da janela do relatório.');
  w.document.open();w.document.write(page);w.document.close();
  w.document.images[0].decode().then(()=>w.print()).catch(()=>toast('Confira a logo antes de imprimir.'))
