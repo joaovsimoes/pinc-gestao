@@ -901,29 +901,84 @@ function roomKey(day){return (twoRooms()&&anpRoom==='B'?'B':'')+day}
 function roomName(){return S.agenda.rooms[anpRoom||'A']}
 function roomEffective(p){return normalizeHeaderText(p.audience||'Efetivos').includes('efetiv')}
 function roomMatches(p){return !twoRooms()||!roomEffective(p)||p.room===(anpRoom||'A')}
+function sortedRooms(){
+ const cmp=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+ return participantsHere().filter(roomEffective).sort((a,b)=>cmp.compare(String(a.name||'').trim(),String(b.name||'').trim())||cmp.compare(a.matricula,b.matricula))
+}
 function roomSetup(){
  const r=S.agenda.rooms||{};
- openDialog('Salas de Efetivos · Anápolis',`<p>As salas valem para os dois dias da agenda atual. A primeira mantém a agenda existente. A segunda começa vazia no primeiro uso.</p>
- <div class="form-grid">${['A','B'].map(k=>`<div class="field"><label>Sala ${k}</label><input maxlength="40" id="room${k}" value="${esc(r[k]||'Sala '+k)}"></div>`).join('')}</div>
- <p>Em Registros, distribua os colaboradores. No dia 2, inclua a etapa Acolhimento em cada sala. Ao voltar para sala única, a agenda B e as atribuições ficam guardadas.</p>`,
- `<button class="btn secondary" onclick="closeModal()">Cancelar</button>${twoRooms()?'<button class="btn secondary" onclick="saveRooms(false)">Voltar para sala única</button>':''}<button class="btn primary" onclick="saveRooms(true)">Usar duas salas</button>`)
+ openDialog('Salas de integração',`
+ <style>
+ #modalBody .roomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px;margin:16px 0}
+ .roomGrid section{border:1px solid #e5dff3;border-radius:16px;background:#faf9fe;padding:16px;min-width:0}
+ .roomGrid strong{display:flex;align-items:center;gap:9px;color:#502199;font-size:15px}
+ .roomGrid strong b{display:grid;place-items:center;background:#7825dd;color:white;width:29px;height:29px;border-radius:10px}
+ #modalBody .roomGrid label{display:block;font-weight:600;font-size:13px;color:#47415a;margin-top:13px}
+ #modalBody .roomGrid input{box-sizing:border-box;display:block;width:100%;padding:11px 12px;margin-top:6px;border-radius:10px;border:1px solid #ddd7eb;background:white;color:#201c30;font:inherit;font-size:15px}
+ #roomPreview{padding:12px 15px;border-radius:12px;background:#f1ebff;color:#592199;font-weight:700;font-size:14px}
+ #roomNote{font-size:13px;line-height:1.5;color:#615d70;margin:12px 0 0}
+ #modalActions:has(.roomSave){flex-wrap:wrap;gap:8px}
+ </style>
+ <div style="font-size:14px;color:#655f79">Anápolis &nbsp;·&nbsp; Efetivos &nbsp;·&nbsp; Dias 1 e 2</div>
+ <div class="roomGrid" oninput="roomPreviewUpdate()">${['A','B'].map(k=>`<section><strong><b>${k}</b>${k==='A'?'Primeira sala':'Segunda sala'}</strong>
+ <label>Nome da sala<input maxlength="40" id="room${k}" value="${esc(r[k]||'Sala '+k)}"></label>
+ <label>Capacidade (pessoas)<input type="number" min="1" step="1" inputmode="numeric" id="cap${k}" placeholder="Ex. 60" value="${esc(r['cap'+k]||'')}"></label></section>`).join('')}</div>
+ <div id="roomPreview" aria-live="polite"></div>
+ <p id="roomNote">A distribuição segue a ordem alfabética do nome, primeiro na sala A e depois na B. Quem exceder a capacidade ficará sem sala. Salvar refaz a divisão, inclusive as escolhas manuais.</p>`,
+ `<button class="btn secondary" onclick="closeModal()">Cancelar</button>${twoRooms()?'<button class="btn secondary" onclick="saveRooms(false)">Sala única</button>':''}<button class="btn primary roomSave" onclick="saveRooms(true)">Salvar e distribuir</button>`)
+ roomPreviewUpdate()
+}
+function validSeats(n){return Number.isSafeInteger(n)&&n>0}
+function roomPreviewUpdate(){
+ const n=sortedRooms().length,a=Number(g('capA').value),b=Number(g('capB').value),box=g('roomPreview');
+ const valid=validSeats(a)&&validSeats(b);
+ box.style.color=valid&&n>a+b?'#992900':'#592199';
+ box.textContent=n+' participantes · '+(valid?'A: '+Math.min(n,a)+'/'+a+'  ·  B: '+Math.max(0,Math.min(n-a,b))+'/'+b+'  ·  '+(n>a+b?(n-a-b)+' sem sala':(a+b-n)+' vagas livres'):'Informe as duas capacidades')
 }
 function saveRooms(enabled){
- const A=g('roomA').value.trim(),B=g('roomB').value.trim();
+ const A=g('roomA').value.trim(),B=g('roomB').value.trim(),capA=Number(g('capA').value),capB=Number(g('capB').value);
  if(enabled&&(!A||!B||locationKey(A)===locationKey(B)))return toast('Informe dois nomes diferentes.');
- S.agenda.rooms=enabled?{A,B,enabled}:{...S.agenda.rooms,enabled};S.agenda.efetivos.B1||=[];S.agenda.efetivos.B2||=[];
- anpRoom='A';registryRoom='';persist();closeModal();refreshRooms()
+ if(enabled&&(!validSeats(capA)||!validSeats(capB)))return toast('Informe capacidades inteiras maiores que zero.');
+ S.agenda.rooms=enabled?{A,B,capA,capB,enabled}:{...S.agenda.rooms,enabled:false};
+ S.agenda.efetivos.B1||=[];S.agenda.efetivos.B2||=[];
+ anpRoom='A';registryRoom=null;if(enabled)roomBalance(true);
+ syncAbsents();if(!persist())return;closeModal();refreshRooms()
 }
 function refreshRooms(){renderAgenda();renderAbs();renderWelcome();renderReports()}
 function roomAssign(i,k){
  const p=S.participants[i];if(!p||!twoRooms()||!roomEffective(p))return;
- p.room=k;syncAbsents();persist();renderAbs();renderWelcome();roomBar('agenda')
+ const cap=S.agenda.rooms['cap'+k];
+ if(k&&(!validSeats(cap)||sortedRooms().filter(x=>x!==p&&x.room===k).length>=cap)){
+ renderAbs();return toast(validSeats(cap)?'Sala lotada. Libere uma vaga antes da transferência.':'Configure a capacidade das salas.')
+ }
+ p.room=k;p.roomManual=!!k;syncAbsents();persist();refreshRooms()
 }
-function roomBalance(){
- const rows=participantsHere().filter(roomEffective);
- let a=rows.filter(p=>p.room==='A').length,b=rows.filter(p=>p.room==='B').length;
- for(const p of rows)if(!p.room){if(a<=b){p.room='A';a++}else{p.room='B';b++}}
- syncAbsents();persist();refreshRooms()
+function roomBalance(reset=false){
+ if(!twoRooms())return;
+ const {capA,capB}=S.agenda.rooms;
+ if(!validSeats(capA)||!validSeats(capB))return;
+ const rows=sortedRooms(),left={A:capA,B:capB};
+ for(const p of rows){
+ if(!reset&&p.roomManual&&left[p.room]>0){left[p.room]--;continue}
+ p.roomManual=false;p.room=''
+ }
+ for(const p of rows)if(!p.room){
+ const k=left.A?'A':left.B?'B':'';
+ if(k){left[k]--;p.room=k}
+ }
+}
+function roomReport(){
+ const rows=sortedRooms(),r=S.agenda.rooms;
+ if(!twoRooms()||!rows.length)return toast('Não há efetivos para emitir o relatório.');
+ const logo=document.querySelector('.brand img').src;
+ const cols=[['name','Colaborador'],['room','Sala'],['matricula','Matrícula'],['company','Empresa'],['role','Cargo'],['cdc','CDC'],['manager','Gestor imediato']];
+ const counts=['A','B'].map(k=>esc(r[k])+' · '+rows.filter(p=>p.room===k).length+'/'+(Number(r['cap'+k])||'—')).join(' &nbsp; | &nbsp; ');
+ const page=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>PINC - Distribuição por sala - Anápolis</title><style>
+ @page{size:A4 landscape;margin:12mm}body{font:10pt Arial;color:#282138;margin:0}table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid}td,th{text-align:left;overflow-wrap:anywhere;padding:7px;border-bottom:1px solid #ddd8eb}th{color:#5823a7;background:#f3eeff}td:nth-child(2){font-weight:bold;color:#5823a7}thead td{padding:0 0 12px}img{float:right;width:130px}h1{font-size:17pt;margin:0 0 6px}p{margin:6px 0 0}button{padding:12px;margin:12px 0}@media print{button{display:none}}@media screen{body{margin:24px}}
+ </style></head><body><button onclick="window.print()">Imprimir ou salvar em PDF</button><table><colgroup>${[20,15,9,12,16,9,19].map(w=>'<col style="width:'+w+'%">').join('')}</colgroup><thead><tr><td colspan="7"><img src="${esc(logo)}" alt="PINC"><h1>Distribuição por sala</h1>Anápolis · Efetivos · ${rows.length} participantes · Emissão em ${new Date().toLocaleString('pt-BR')}<p>${counts} &nbsp; | &nbsp; Sem sala · ${rows.filter(p=>!p.room).length}</p></td></tr><tr>${cols.map(c=>'<th>'+c[1]+'</th>').join('')}</tr></thead><tbody>${rows.map(p=>'<tr>'+cols.map(([k])=>'<td>'+esc(k==='room'?(r[p.room]||'Sem sala'):(p[k]||'—'))+'</td>').join('')+'</tr>').join('')}</tbody></table></body></html>`;
+ const w=window.open('','_blank');if(!w)return toast('Permita a abertura da janela do relatório.');
+ w.document.open();w.document.write(page);w.document.close();
+ w.document.images[0].decode().then(()=>w.print()).catch(()=>toast('Confira a logo antes de imprimir.'))
 }
 function roomSelect(p){
  if(!twoRooms()||!roomEffective(p)||!S.participants.includes(p))return '';
@@ -949,9 +1004,10 @@ function roomBar(id){
  let body='';
  if(twoRooms()){
  const rows=participantsHere().filter(roomEffective),pending=rows.filter(p=>!p.room).length;
- body='<strong>Efetivos</strong>'+['A','B'].map(k=>`<button class="btn ${(id==='registros'?registryRoom:(anpRoom||'A'))===k?'primary':'secondary'}" onclick="${id==='registros'?'registryRoom':'anpRoom'}='${k}';refreshRooms()">${esc(S.agenda.rooms[k])} · ${rows.filter(p=>p.room===k).length}</button>`).join('')+
+ body='<strong>Efetivos</strong>'+['A','B'].map(k=>`<button class="btn ${(id==='registros'?registryRoom:(anpRoom||'A'))===k?'primary':'secondary'}" onclick="${id==='registros'?'registryRoom':'anpRoom'}='${k}';refreshRooms()">${esc(S.agenda.rooms[k])} · ${rows.filter(p=>p.room===k).length}/${Number(S.agenda.rooms['cap'+k])||'—'}</button>`).join('')+
  (pending?'<span>'+pending+' sem sala</span>':'');
- if(id==='registros')body+='<button class="btn secondary" onclick="registryRoom=null;renderAbs()">Todos</button><button class="btn secondary" onclick="registryRoom=0;renderAbs()">Sem sala</button>'+(pending?'<button class="btn secondary" onclick="roomBalance()">Distribuir quem está sem sala</button>':'');
+ if(id==='registros')body+='<button class="btn secondary" onclick="registryRoom=null;renderAbs()">Todos</button><button class="btn secondary" onclick="registryRoom=0;renderAbs()">Sem sala</button>'+'<button class="btn secondary" onclick="roomSetup()">Distribuir A–Z</button>';
+ if(id==='registros'||id==='agenda')body+='<button class="btn secondary" onclick="roomReport()">Relatório de salas · PDF</button>';
  if(id==='agenda')body+=roomAlerts()
  }
  bar.innerHTML='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0;font-size:14px">'+setup+body+'</div>';bar.hidden=false
@@ -1055,7 +1111,7 @@ function effectiveParticipantPresence(p){
   else if(p.attendance?.schema===2)p.present=false;
   if(!p.present&&p.welcomeDone)p.welcomeDone=false;
 }
-function renderAbs(){roomBar('registros');
+function renderAbs(){roomBar('registros');roomBar('agenda');
   normalizeParticipantLocations();updateRegistryRecoveryButton();
   const allRows=participantsHere(),day=registrySelectedDay(),
     query=normalizeHeaderText(g('registrySearch')?.value||''),
@@ -1072,6 +1128,7 @@ function renderAbs(){roomBar('registros');
     const hay=normalizeHeaderText([p.company,p.name,p.matricula,p.role,p.cdc,p.manager,p.audience].filter(Boolean).join(' '));
     return hay.includes(query);
   });
+  if(twoRooms())rows.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base'})||String(a.matricula||'').localeCompare(String(b.matricula||''),'pt-BR',{numeric:true}));
   const tb=g('absTable');
   if(tb)tb.innerHTML=rows.length?rows.map(p=>{
     const i=S.participants.indexOf(p),day2Eligible=participantDay2Applies(p);
@@ -1127,12 +1184,12 @@ function saveParticipantManual(){
   if(missing.length)return toast('Preencha: '+missing.map(f=>f.label).join(', ')+'.');
   if(!S.currentLocation)return toast('Selecione a localidade na Gestão.');
   const p={...data,location:S.currentLocation,present:g('aStatus')?.value!=='absent',audience:'Efetivos',cdcDescription:data.cdc,welcomeDone:false,note:'',attendance:{day1:g('aStatus')?.value==='absent'?'absent':'present',day2:null,schema:2}};
-  S.participants.push(p);syncAbsents();if(!persist())return;closeModal();renderAbs();successDialog('Colaborador cadastrado','O colaborador foi incluído nos registros do PINC.')
+  S.participants.push(p);roomBalance();syncAbsents();if(!persist())return;closeModal();renderAbs();successDialog('Colaborador cadastrado','O colaborador foi incluído nos registros do PINC.')
 }
 function setParticipantPresence(i,present){const p=S.participants[i];if(!p)return;window.__presenceChange={i,present};confirmDialog(present?'Confirmar presença':'Confirmar ausência',`Deseja marcar “${p.name}” como ${present?'presente':'ausente'}?`,present?'Marcar presente':'Marcar ausente','confirmParticipantPresence()',false)}
 function confirmParticipantPresence(){const x=window.__presenceChange;if(!x||!S.participants[x.i])return closeModal();const p=S.participants[x.i],day=registrySelectedDay();closeModal();setAttendance(x.i,day,x.present?'present':'absent');successDialog('Presença atualizada',p.name+' foi marcado como '+(x.present?'presente':'ausente')+' no Dia '+day+'.');window.__presenceChange=null}
 function deleteParticipant(i){const p=S.participants[i];if(!p)return;window.__participantDelete=i;confirmDialog('Excluir colaborador',`Deseja excluir “${p.name}” dos registros? Esta ação é irreversível.`,'Excluir definitivamente','confirmDeleteParticipant()',true)}
-function confirmDeleteParticipant(){const i=window.__participantDelete;if(Number.isInteger(i)&&S.participants[i])S.participants.splice(i,1);syncAbsents();persist();closeModal();renderAbs();successDialog('Colaborador excluído','O registro foi excluído definitivamente.');window.__participantDelete=null}
+function confirmDeleteParticipant(){const i=window.__participantDelete;if(Number.isInteger(i)&&S.participants[i])S.participants.splice(i,1);if(twoRooms()&&sortedRooms().some(p=>!p.room))roomBalance();syncAbsents();persist();closeModal();renderAbs();successDialog('Colaborador excluído','O registro foi excluído definitivamente.');window.__participantDelete=null}
 function normalizeHeaderText(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function parseCsvText(text,locationName=S.currentLocation){
   const lines=String(text||'').replace(/^\uFEFF/,'').split(/\r?\n/);
@@ -1171,7 +1228,7 @@ function handleParticipantImport(event){
     openDialog('Importar colaboradores',`<div class="hint"><strong>${rows.length}</strong> colaborador(es) encontrados para <b>${esc(importLocation)}</b>. Novos registros entrarão como <b>Presentes</b>; os status já existentes serão preservados.</div><div class="field" style="margin:14px 0"><label for="importAudience">Tipo de colaborador *</label><select id="importAudience"><option value="">Selecione o público</option><option value="Efetivos">Efetivos</option><option value="Aprendizes">Jovens Aprendizes</option><option value="Estagiários">Estagiários</option></select></div><div class="import-preview"><table><thead><tr>${participantHeaderHTML()}</tr></thead><tbody>${preview}</tbody></table></div>`,`<button class="btn secondary" onclick="closeModal();window.__pendingImport=null">Cancelar</button><button class="btn primary" onclick="confirmParticipantImport()">Importar ${rows.length}</button>`)
   };reader.readAsText(file,'UTF-8')
 }
-async function confirmParticipantImport(){if(registryImportBusy)return;const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;syncAbsents();registryImportBusy=true;try{persist();closeModal();renderAbs();if(await flushSharedSync()&&await verifyRegistryRowsOnline(rows))successDialog('Importação sincronizada',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os dados foram gravados na base online e podem ser acessados nos outros dispositivos.`);else toast('Importação preservada neste dispositivo. Use Atualizar colaboradores para sincronizar.')}finally{registryImportBusy=false}}
+async function confirmParticipantImport(){if(registryImportBusy)return;const rows=window.__pendingImport||[],audience=g('importAudience')?.value;if(!['Efetivos','Aprendizes','Estagiários'].includes(audience))return toast('Selecione o tipo de colaborador.');if(!rows.length||rows.some(p=>p.location!==S.currentLocation)||(!isMaster()&&managementAuth()?.location!==S.currentLocation))return toast('A localidade da importação foi alterada. Importe novamente.');if(!sharedReady)return toast('A base online ainda não está disponível. Tente novamente.');let added=0,updated=0;for(const p of rows)p.audience=audience;for(const p of rows){const existing=S.participants.find(x=>String(x.matricula||'')===String(p.matricula||'')&&normalizeHeaderText(x.location||'')===normalizeHeaderText(p.location||''));if(existing){for(const f of PARTICIPANT_FIELDS)existing[f.key]=p[f.key];existing.cdcDescription=p.cdcDescription;existing.audience=p.audience;updated++}else{S.participants.push(p);added++}}window.__pendingImport=null;if(audience==='Efetivos')roomBalance();syncAbsents();registryImportBusy=true;try{persist();closeModal();renderAbs();if(await flushSharedSync()&&await verifyRegistryRowsOnline(rows))successDialog('Importação sincronizada',`${added} colaborador(es) incluído(s) e ${updated} atualizado(s). Os dados foram gravados na base online e podem ser acessados nos outros dispositivos.`);else toast('Importação preservada neste dispositivo. Use Atualizar colaboradores para sincronizar.')}finally{registryImportBusy=false}}
 function attendanceValue(p,day){
   const data=p.attendance||{},key=day===1?'day1':'day2';
   if(Object.prototype.hasOwnProperty.call(data,key)){
