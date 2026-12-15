@@ -117,14 +117,14 @@
     const source = typeof list === 'function' ? list() : [];
     return {
       rows: Array.isArray(source) ? source.map(item => Array.isArray(item) ? item.slice() : []) : [],
-      location: S.currentLocation || 'Localidade',
+      room: twoRooms()?roomName():"",location: S.currentLocation || 'Localidade',
       audience: ['efetivos','aprendizes','estagiarios'].includes(S.audience) ? S.audience : 'efetivos',
       day: Number(S.day) === 2 ? 2 : 1,
       shift: S.audience === 'estagiarios' ? 'unico' : S.apprenticeShift === 'vespertino' ? 'vespertino' : 'matutino'
     };
   }
   function audienceName(data){ return data.audience==='efetivos'?'Efetivos':data.audience==='estagiarios'?'Estagiários':'Aprendizes'; }
-  function periodName(data){ return data.audience==='efetivos'?'Dia '+data.day : data.audience==='estagiarios' ? 'Horário único' : (data.shift==='vespertino'?'Vespertino':'Matutino'); }
+  function periodName(data){ return data.audience==='efetivos'?'Dia '+data.day+(data.room?' • '+data.room:'') : data.audience==='estagiarios' ? 'Horário único' : (data.shift==='vespertino'?'Vespertino':'Matutino'); }
   async function preferredDate(data) {
     // Only prefill a date actually registered in Calendário PINC.
     if(typeof window.PINC_DATES?.list !== 'function')return '';

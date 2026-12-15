@@ -164,8 +164,8 @@ body{background:#f5f3f9}body:before,body:after{display:none}
     </div>
 </section>
 </main></div>
-<script src="pinc-agenda.js?v=20261124-unico-1"></script>
-<script src="pinc-reset.js?v=20261124-unico-1"></script>
+<script src="pinc-agenda.js?v=20261215-salas"></script>
+<script src="pinc-reset.js?v=20261215-salas"></script>
 <script src="pinc-schedule.js?v=20261009-1"></script>
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -319,10 +319,16 @@ function audienceKey(p){const a=starsLocationKey(p.audience||'Efetivos');return 
 function audienceLabel(a){return ({efetivos:'Efetivo',aprendizes:'Aprendiz',estagiarios:'Estagiário',outro:'Não informado'})[a]||'Não informado'}
 function effectiveDay(){if(starsIsGoiania())return 1;const date=window.PINC_DATES.today(),events=starsTodayEvents.filter(e=>e.audience==='efetivos');return events.some(e=>e.start<date)?2:events.length?1:starsTodayEvents.some(e=>e.legacy&&e.start<date)?2:1}
 function participantShift(p){const v=starsLocationKey(p.shift||p.turno||p.apprenticeShift||'');return v.includes('matut')?'matutino':v.includes('vespert')?'vespertino':''}
+function starsRooms(){return starsLocationKey(selected.location)==='anapolis'&&S.agenda?.rooms?.enabled}
 function dashboardContexts(rows){
   const active=rows.filter(p=>!p.welcomeDone&&(p.present||p.pending));
   const result=[];
-  if(active.some(p=>p.kind==='efetivos'))result.push({audience:'efetivos',period:String(effectiveDay()),welcomePeriod:starsIsGoiania()?'1':'2',label:'Efetivos • Dia '+effectiveDay()});
+  if(starsRooms()){
+ for(const k of ['A','B'])if(active.some(p=>p.kind==='efetivos'&&p.room===k)){
+ const prefix=k==='B'?'B':'';
+ result.push({audience:'efetivos',period:prefix+effectiveDay(),welcomePeriod:prefix+'2',label:S.agenda.rooms[k]+' • Efetivos • Dia '+effectiveDay(),room:S.agenda.rooms[k]})
+ }
+ }else if(active.some(p=>p.kind==='efetivos'))result.push({audience:'efetivos',period:String(effectiveDay()),welcomePeriod:starsIsGoiania()?'1':'2',label:'Efetivos • Dia '+effectiveDay()});
   if(active.some(p=>p.kind==='aprendizes')){
     const learners=active.filter(p=>p.kind==='aprendizes'),unknown=learners.some(p=>!participantShift(p));
     for(const shift of ['matutino','vespertino']){
@@ -342,7 +348,7 @@ function updateRouteContext(contexts){
   if(select.innerHTML!==html)select.innerHTML=html;select.value=starsRouteChoice;select.disabled=!options.length;
   const current=options.find(o=>o.key===starsRouteChoice)?.c;
   if(!current){document.getElementById('stageRoute').innerHTML='<li class="route-empty">Nenhuma agenda de acolhimento pendente.</li>';starsRouteSignature='';return}
-  selected.audience=current.audience;if(current.audience==='efetivos')selected.day=Number(current.period);if(current.audience==='aprendizes')selected.shift=current.period;
+  selected.audience=current.audience;if(current.audience==='efetivos')selected.day=current.period.startsWith("B")?current.period:Number(current.period);if(current.audience==='aprendizes')selected.shift=current.period;
   renderStageRoute();
 }
 function list(){return selected.audience==='efetivos'?(S.agenda?.efetivos?.[selected.day]||[]):(S.agenda?.[selected.audience]?.[selected.audience==='estagiarios'?'unico':selected.shift]||[])}
@@ -364,7 +370,7 @@ function contextLive(audience,period){
 function live(){return contextLive(selected.audience,starsContextPeriod())}
 function currentStage(){const a=list(),l=live(),local=a[l.activeIndex]||null;if(local)return local;if(starsLockMatches(starsRemoteLock))return[starsRemoteLock.stageName||'Etapa em andamento',starsRemoteLock.stageOwner||'',starsRemoteLock.plannedStart||'',Number(starsRemoteLock.stageDuration||1),'',''];return null}
 function overall(){const a=list(),l=live();if(!a.length){const lock=contextLock(selected.audience,starsContextPeriod());return{pct:Number(lock?.overallPct||0),completed:Number(lock?.completed||0),total:Number(lock?.agendaTotal||0)}}const totalMinutes=a.reduce((sum,x)=>sum+(Number(x[3])||0),0)||1;let done=0;for(let i=0;i<Math.min(l.completed||0,a.length);i++)done+=Number(a[i][3])||0;if((l.activeIndex||0)<a.length&&(l.activeIndex||0)>=(l.completed||0))done+=(Number(a[l.activeIndex][3])||0)*Math.min(100,Math.max(0,l.activePct||0))/100;return{pct:Math.min(100,Math.round(done/totalMinutes*100)),completed:Math.min(l.completed||0,a.length),total:a.length}}
-function periodKey(){return selected.audience==='efetivos'?`Dia ${selected.day}`:selected.audience==='estagiarios'?'unico':selected.shift}
+function periodKey(){return selected.audience==='efetivos'?`Dia ${String(selected.day).replace("B","")}`:selected.audience==='estagiarios'?'unico':selected.shift}
 function contextReports(audience=selected.audience,period=starsContextPeriod()){return(S.reports||[]).filter(r=>window.PINC_RESET.reportMatches(r,selected.location,audience,period))}
 function contextDelay(audience=selected.audience,period=starsContextPeriod()){return window.PINC_SCHEDULE.delay({agenda:S.agenda?.[audience]?.[period]||[],live:contextLive(audience,period),reports:contextReports(audience,period)})}
 function shiftTime(time,minutes){return window.PINC_SCHEDULE.shift(time,minutes)}
@@ -372,6 +378,7 @@ function activeStarsFeed(){if(starsPublishedFeed&&starsPublishedFeed.enabled!==f
 function findWelcomeTimes(ctx){
    const a=S.agenda?.[ctx.audience]?.[ctx.period]||[],feed=activeStarsFeed();
    const cfg={...(S.welcomeSchedule?.[selected.location]?.[ctx.audience]?.[ctx.period]||{}),...(feed?.welcomeSchedule?.[ctx.audience]?.[ctx.period]||{})};
+   if(starsRooms()&&ctx.audience==="efetivos"){delete cfg.hypera;delete cfg.brainfarma}
    const general=a.findIndex(x=>/acolhimento/i.test(x[0]));
    if(ctx.audience!=='efetivos')return[{name:ctx.audience==='estagiarios'?'Estagiários':'Aprendizes',time:(ctx.audience==='estagiarios'?cfg.estagiarios:cfg.aprendizes)||a[general]?.[2]||null,index:general}];
    const hyp=a.findIndex(x=>/acolhimento.*hypera|hypera.*acolhimento/i.test(x[0]));
@@ -396,7 +403,7 @@ function renderDashboard(){
 function renderWelcome(contexts){
   const html=contexts.flatMap(c=>{
     const ctx={audience:c.audience,period:c.welcomePeriod},a=S.agenda?.[ctx.audience]?.[ctx.period]||[],l=contextLive(ctx.audience,ctx.period),reports=contextReports(ctx.audience,ctx.period),delay=contextDelay(ctx.audience,ctx.period);
-    const period=ctx.audience==='efetivos'?'Efetivos • Dia '+ctx.period:c.label;
+    const period=c.room?c.room+' • Efetivos • Dia 2':ctx.audience==='efetivos'?'Efetivos • Dia '+ctx.period:c.label;
     return findWelcomeTimes(ctx).map(x=>{
       const actual=x.index>=0?window.PINC_SCHEDULE.actualTimes(a,reports,x.index).start:'';
       const started=x.index>=0&&Number(l.activeIndex||0)===x.index&&l.running?window.PINC_SCHEDULE.dateClock(l.startedAt):actual;
@@ -433,7 +440,7 @@ function renderPeople(rows){
   for(const [type,filtered,label] of [['present',available,'disponível'],['absent',absent,'ausente']]){
     const count=document.getElementById(type+'Count'),table=document.getElementById(type+'Table');
     if(count)count.textContent=String(filtered.length);
-    const html=filtered.length?filtered.map(p=>'<tr><td><div class="person-name"><span class="presence-dot '+type+'" aria-hidden="true"></span><span>'+esc(p.name)+'</span></div></td><td><span class="person-type '+esc(p.kind)+'">'+esc(audienceLabel(p.kind))+'</span></td><td>'+esc(p.matricula||'—')+'</td><td>'+esc(p.cdc||'—')+'</td></tr>').join(''):'<tr><td colspan="4"><div class="empty">Nenhum colaborador '+label+(type==='present'&&filter!=='all'?' para o público selecionado':' neste CDC')+'.</div></td></tr>';
+    const html=filtered.length?filtered.map(p=>'<tr><td><div class="person-name"><span class="presence-dot '+type+'" aria-hidden="true"></span><span>'+esc(p.name)+(starsRooms()&&p.kind==='efetivos'?' • '+esc(S.agenda.rooms[p.room]||'Sem sala'):'')+'</span></div></td><td><span class="person-type '+esc(p.kind)+'">'+esc(audienceLabel(p.kind))+'</span></td><td>'+esc(p.matricula||'—')+'</td><td>'+esc(p.cdc||'—')+'</td></tr>').join(''):'<tr><td colspan="4"><div class="empty">Nenhum colaborador '+label+(type==='present'&&filter!=='all'?' para o público selecionado':' neste CDC')+'.</div></td></tr>';
     if(table&&table.innerHTML!==html)table.innerHTML=html;
   }
   const box=document.getElementById('starsPendingPanel'),list=document.getElementById('pendingTable'),count=document.getElementById('pendingCount');

@@ -533,8 +533,8 @@
 </div></main></div>
 <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle">Modal</h3><button type="button" class="icon-btn" aria-label="Fechar janela" onclick="closeModal()">×</button></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
 <div class="toast" id="toast"></div>
-<script src="pinc-agenda.js?v=20261124-unico-1"></script>
-<script src="pinc-reset.js?v=20261124-unico-1"></script>
+<script src="pinc-agenda.js?v=20261215-salas"></script>
+<script src="pinc-reset.js?v=20261215-salas"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -543,7 +543,7 @@
 <script src="portal-registration.js?v=20261123-acolheplus-1"></script>
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
 <script src="pinc-agenda-view.js?v=20261124-unico-1"></script>
-<script src="pinc-agenda-export.js?v=20261124-agenda-leve-1"></script>
+<script src="pinc-agenda-export.js?v=20261215-salas"></script>
 <script src="pinc-calendar-extras.js?v=20261123-5"></script>
 <script src="pinc-stars-import.js?v=20261123-acolheplus-1"></script>
 <script src="pinc-user-profile.js?v=20261123-photo-fix-2"></script>
@@ -688,8 +688,8 @@ async function commitAccessChange(action,title,message){
 function safeAgendaSyncId(){const loc=String(S.currentLocation||'local').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,60);return 'agendaSync_'+(sharedAuthUser?.uid||'anon')+'_'+loc}
 async function publishAgendaRealtime(){if(!sharedDb||!sharedAuthUser||!localHasAgenda())return;const sig=agendaRealtimeSignature();if(!sig||sig===lastAgendaRealtimeSignature)return;try{const loc=S.currentLocation||'',ref=sharedDb.collection('pincLocks').doc(safeAgendaSyncId());await ref.set({type:'agendaFeed',status:'published',commandLock:false,running:false,ownerUid:sharedAuthUser.uid,location:loc,agenda:firestoreSafeGestao(packedAgenda()),reports:firestoreSafeGestao(structuredClone((S.reports||[]).filter(r=>r.location===loc))),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAtMillis:Date.now()});lastAgendaRealtimeSignature=sig}catch(e){console.error('PINC agenda realtime',e)}}
 function scheduleAgendaRealtime(){clearTimeout(agendaRealtimeTimer);agendaRealtimeTimer=setTimeout(publishAgendaRealtime,120)}
-function localHasAgenda(){const a=S.agenda||{};return !!((a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
-function cloudHasAgenda(d){const a=d?.agenda||{};return !!((a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
+function localHasAgenda(){const a=S.agenda||{};return !!(a.rooms||(a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
+function cloudHasAgenda(d){const a=d?.agenda||{};return !!(a.rooms||(a.efetivos?.[1]?.length||0)+(a.efetivos?.[2]?.length||0)+(a.aprendizes?.matutino?.length||0)+(a.aprendizes?.vespertino?.length||0)+(a.estagiarios?.unico?.length||0))}
 function sharedPayload(){return{locations:firestoreSafeGestao(structuredClone(S.locations||[])),reports:firestoreSafeGestao(structuredClone(S.reports||[])),participants:firestoreSafeGestao(structuredClone(S.participants||[])),absents:firestoreSafeGestao(structuredClone(S.absents||[])),updatedAtMillis:Date.now(),updatedBy:'gestao'}}
 function saveLocalSharedSnapshot(){try{const payload=JSON.stringify(S);localStorage.setItem(STORAGE,payload);localStorage.setItem(BACKUP_STORAGE,payload)}catch(e){}}
 function applySharedCore(data){if(!data)return;if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);if(Array.isArray(data.reports))S.reports=structuredClone(data.reports);if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);normalizeParticipantLocations();if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);if(!S.locations.some(l=>l.name===S.currentLocation))S.currentLocation=S.locations[0]?.name||S.currentLocation;try{const auth=window.parent&&window.parent.PINC_AUTH_USER;if(auth?.location&&!isMaster())S.currentLocation=auth.location}catch(e){}ensureLocationStores();if(!S.agendasByLocation[S.currentLocation])S.agendasByLocation[S.currentLocation]=emptyAgenda();if(!S.liveByLocation[S.currentLocation])S.liveByLocation[S.currentLocation]=emptyLive();S.agenda=structuredClone(S.agendasByLocation[S.currentLocation]);S.live=structuredClone(S.liveByLocation[S.currentLocation]);applyLocationAgendaPolicy();lastSharedSignature=sharedSignature();sharedBaseline=sharedPayload();saveLocalSharedSnapshot();renderLocationSelect();renderAgenda();renderAbs();renderWelcome();renderReports();renderSettingsLists();}
@@ -862,7 +862,7 @@ function addMinutes(start,mins){return minutesToTime(timeToMinutes(start)+(Numbe
 function durationBetween(start,end){const a=timeToMinutes(start),b=timeToMinutes(end);return b>a?b-a:0}
 function load(){try{const raw=localStorage.getItem(STORAGE)||localStorage.getItem(BACKUP_STORAGE);return raw?migrate(JSON.parse(raw)):structuredClone(DEFAULT)}catch(e){try{const backup=localStorage.getItem(BACKUP_STORAGE);return backup?migrate(JSON.parse(backup)):structuredClone(DEFAULT)}catch(_){return structuredClone(DEFAULT)}}}
 function persist(options={}){applyManagementResets();snapshotCurrentLocationState();refreshEnabledStarsBroadcasts();try{S._meta={...(S._meta||{}),updatedAt:Date.now(),source:'gestao'};const payload=JSON.stringify(S);localStorage.setItem(STORAGE,payload);localStorage.setItem(BACKUP_STORAGE,payload);localStorage.setItem('pinc-gestao-auth-v1',JSON.stringify(S.accesses||[]))}catch(e){toast('Não foi possível salvar os dados neste navegador.');return false}if(options.broadcast!==false){try{syncChannel?.postMessage(S)}catch(e){}}scheduleSharedSync();scheduleAgendaRealtime();scheduleStarsFeedPublish();renderStarsBroadcastStatus();return true}
-function mergeLiveByPeriod(target,incoming){const pairs=[['efetivos',1],['efetivos',2],['aprendizes','matutino'],['aprendizes','vespertino'],['estagiarios','unico']];for(const [aud,key] of pairs){const cur=target?.[aud]?.[key],next=incoming?.[aud]?.[key];if(!next)continue;if(!target[aud])target[aud]={};if(Number(next._updatedAt||0)>=Number(cur?._updatedAt||0))target[aud][key]=structuredClone(next)}return target}
+function mergeLiveByPeriod(target,incoming){const pairs=[['efetivos','B1'],['efetivos','B2'],['efetivos',1],['efetivos',2],['aprendizes','matutino'],['aprendizes','vespertino'],['estagiarios','unico']];for(const [aud,key] of pairs){const cur=target?.[aud]?.[key],next=incoming?.[aud]?.[key];if(!next)continue;if(!target[aud])target[aud]={};if(Number(next._updatedAt||0)>=Number(cur?._updatedAt||0))target[aud][key]=structuredClone(next)}return target}
 const syncChannel='BroadcastChannel' in window?new BroadcastChannel('pinc-live-sync'):null;
 function consumeManagementState(raw){
  const selectedView={location:S.currentLocation,audience:S.audience,day:S.day,apprenticeShift:S.apprenticeShift};
@@ -894,13 +894,80 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.
 window.addEventListener('pageshow',()=>{if(document.querySelector('#registros.view.active,#acolhimento.view.active'))refreshRegistryOnline(false)});
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2300)}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='registros'){renderAbs();refreshRegistryOnline(false)}if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome();refreshRegistryOnline(false)}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
-function list(){const agenda=S.agenda||emptyAgenda();const selected=S.audience==='efetivos'?agenda.efetivos?.[S.day]:agenda[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift];return Array.isArray(selected)?selected:[]}
-function currentLive(){return S.audience==='efetivos'?(S.live.efetivos?.[S.day]||{completed:0,activeIndex:0,activePct:0}):(S.live[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift]||{completed:0,activeIndex:0,activePct:0})}
+
+var anpRoom, registryRoom;
+function twoRooms(){return participantLocationKey(S.currentLocation)==='anapolis' && S.agenda?.rooms?.enabled}
+function roomKey(day){return (twoRooms()&&anpRoom==='B'?'B':'')+day}
+function roomName(){return S.agenda.rooms[anpRoom||'A']}
+function roomEffective(p){return normalizeHeaderText(p.audience||'Efetivos').includes('efetiv')}
+function roomMatches(p){return !twoRooms()||!roomEffective(p)||p.room===(anpRoom||'A')}
+function roomSetup(){
+ const r=S.agenda.rooms||{};
+ openDialog('Salas de Efetivos · Anápolis',`<p>As salas valem para os dois dias da agenda atual. A primeira mantém a agenda existente. A segunda começa vazia no primeiro uso.</p>
+ <div class="form-grid">${['A','B'].map(k=>`<div class="field"><label>Sala ${k}</label><input maxlength="40" id="room${k}" value="${esc(r[k]||'Sala '+k)}"></div>`).join('')}</div>
+ <p>Em Registros, distribua os colaboradores. No dia 2, inclua a etapa Acolhimento em cada sala. Ao voltar para sala única, a agenda B e as atribuições ficam guardadas.</p>`,
+ `<button class="btn secondary" onclick="closeModal()">Cancelar</button>${twoRooms()?'<button class="btn secondary" onclick="saveRooms(false)">Voltar para sala única</button>':''}<button class="btn primary" onclick="saveRooms(true)">Usar duas salas</button>`)
+}
+function saveRooms(enabled){
+ const A=g('roomA').value.trim(),B=g('roomB').value.trim();
+ if(enabled&&(!A||!B||locationKey(A)===locationKey(B)))return toast('Informe dois nomes diferentes.');
+ S.agenda.rooms=enabled?{A,B,enabled}:{...S.agenda.rooms,enabled};S.agenda.efetivos.B1||=[];S.agenda.efetivos.B2||=[];
+ anpRoom='A';registryRoom='';persist();closeModal();refreshRooms()
+}
+function refreshRooms(){renderAgenda();renderAbs();renderWelcome();renderReports()}
+function roomAssign(i,k){
+ const p=S.participants[i];if(!p||!twoRooms()||!roomEffective(p))return;
+ p.room=k;syncAbsents();persist();renderAbs();renderWelcome();roomBar('agenda')
+}
+function roomBalance(){
+ const rows=participantsHere().filter(roomEffective);
+ let a=rows.filter(p=>p.room==='A').length,b=rows.filter(p=>p.room==='B').length;
+ for(const p of rows)if(!p.room){if(a<=b){p.room='A';a++}else{p.room='B';b++}}
+ syncAbsents();persist();refreshRooms()
+}
+function roomSelect(p){
+ if(!twoRooms()||!roomEffective(p)||!S.participants.includes(p))return '';
+ return `<br><select aria-label="Sala de ${esc(p.name)}" style="max-width:190px;padding:5px" onchange="roomAssign(${S.participants.indexOf(p)},this.value)">${['','A','B'].map(k=>`<option value="${k}" ${(p.room||'')===k?'selected':''}>${k?esc(S.agenda.rooms[k]):'Sem sala'}</option>`).join('')}</select>`
+}
+function roomAlerts(){
+ const a=S.agenda.efetivos,issues=[],day=S.day;
+ const left=a[day]||[],right=a['B'+day]||[];
+ for(const x of left)for(const y of right){
+ const name=locationKey(x[1]);
+ if(name&&name!=='pinc'&&name===locationKey(y[1])&&timeToMinutes(x[2])<timeToMinutes(y[2])+Number(y[3])&&timeToMinutes(y[2])<timeToMinutes(x[2])+Number(x[3]))
+ issues.push(x[1]+' · '+x[2]+' '+x[0]+' × '+y[2]+' '+y[0])
+ }
+ return issues.length?'<details style="width:100%;color:#a32e19"><summary>Conflitos de facilitador entre salas ('+issues.length+')</summary>'+issues.map(esc).join('<br>')+'</details>':''
+}
+function roomBar(id){
+ const host=g(id);if(!host)return;
+ let bar=g('rooms-'+id);
+ if(!bar){bar=document.createElement('div');bar.id='rooms-'+id;host.prepend(bar)}
+ bar.hidden=true;
+ if(participantLocationKey(S.currentLocation)!=='anapolis'||(id==='agenda'&&S.audience!=='efetivos')||(!twoRooms()&&id!=='agenda'))return;
+ const setup=id==='agenda'?'<button class="btn secondary" onclick="roomSetup()">Configurar salas</button>':'';
+ let body='';
+ if(twoRooms()){
+ const rows=participantsHere().filter(roomEffective),pending=rows.filter(p=>!p.room).length;
+ body='<strong>Efetivos</strong>'+['A','B'].map(k=>`<button class="btn ${(id==='registros'?registryRoom:(anpRoom||'A'))===k?'primary':'secondary'}" onclick="${id==='registros'?'registryRoom':'anpRoom'}='${k}';refreshRooms()">${esc(S.agenda.rooms[k])} · ${rows.filter(p=>p.room===k).length}</button>`).join('')+
+ (pending?'<span>'+pending+' sem sala</span>':'');
+ if(id==='registros')body+='<button class="btn secondary" onclick="registryRoom=null;renderAbs()">Todos</button><button class="btn secondary" onclick="registryRoom=0;renderAbs()">Sem sala</button>'+(pending?'<button class="btn secondary" onclick="roomBalance()">Distribuir quem está sem sala</button>':'');
+ if(id==='agenda')body+=roomAlerts()
+ }
+ bar.innerHTML='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0;font-size:14px">'+setup+body+'</div>';bar.hidden=false
+}
+function roomWelcome(group){
+ const rows=S.agenda.efetivos[roomKey(2)]||[],specific=group==='efetivosHypera'?/hypera/i:/brainfarma|cosmed/i;
+ return rows.find(x=>/acolhimento/i.test(x[0])&&specific.test(x[0]))||rows.find(x=>/acolhimento/i.test(x[0])&&!/hypera|brainfarma|cosmed/i.test(x[0]))
+}
+
+function list(){const agenda=S.agenda||emptyAgenda();const selected=S.audience==='efetivos'?agenda.efetivos?.[roomKey(S.day)]:agenda[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift];return Array.isArray(selected)?selected:[]}
+function currentLive(){return S.audience==='efetivos'?(S.live.efetivos?.[roomKey(S.day)]||{completed:0,activeIndex:0,activePct:0}):(S.live[S.audience]?.[S.audience==='estagiarios'?'unico':S.apprenticeShift]||{completed:0,activeIndex:0,activePct:0})}
 function progressData(){const a=list(),l=currentLive();const total=a.reduce((s,x)=>s+(+x[3]||0),0)||1;let done=0;for(let i=0;i<Math.min(l.completed,a.length);i++)done+=+a[i][3]||0;if(l.activeIndex<a.length&&l.activeIndex>=l.completed)done+=(+a[l.activeIndex][3]||0)*Math.max(0,Math.min(100,+l.activePct||0))/100;const pct=Math.min(100,Math.round(done/total*100));const current=a[l.activeIndex]?.[0]||((l.completed>=a.length)?'PINC concluído':'Aguardando início');return{pct,current,completed:Math.min(l.completed,a.length),totalStages:a.length}}
-function currentPeriodKey(){return S.audience==='efetivos'?`Dia ${S.day}`:S.audience==='estagiarios'?'unico':S.apprenticeShift}
+function currentPeriodKey(){return S.audience==='efetivos'?`Dia ${roomKey(S.day)}`:S.audience==='estagiarios'?'unico':S.apprenticeShift}
 function stageReport(x,i){const rows=(S.reports||[]).filter(r=>r.location===S.currentLocation&&r.audience===S.audience&&r.period===currentPeriodKey());return [...rows].reverse().find(r=>Number.isInteger(r.stageIndex)&&r.stageIndex===i)||[...rows].reverse().find(r=>r.stage===x[0])||null}
 function actualTimes(x,i){const r=stageReport(x,i);return{start:x[6]||r?.actualStart||'',end:x[7]||r?.actualEnd||''}}
-function renderAgenda(){applyManagementResets();applyLocationAgendaPolicy();const a=list();const el=document.getElementById('agendaList');if(el)el.innerHTML=a.length?a.map((x,i)=>{const real=actualTimes(x,i),realText=real.start||real.end?` • Real: ${esc(real.start||'—')} → ${esc(real.end||'—')}`:'';return `<div class="agenda-row"><div class="num">${i+1}</div><div class="stage-name"><strong>${esc(x[0])}</strong><span>${esc(x[1])}${realText}</span></div><div class="cell"><strong>${esc(x[2])}</strong><span>horário previsto</span></div><div class="cell"><strong>${Number(x[3])||0} min</strong><span>duração prevista</span></div><div class="row-actions"><button class="icon-btn" title="Editar etapa" onclick="editStage(${i})">✎</button><button class="icon-btn" title="Editar horário real" onclick="openActualTimeModal(${i})">◷</button><button class="icon-btn delete" title="Excluir" onclick="removeStage(${i})">×</button></div></div>`}).join(''):`<div style="padding:44px;text-align:center;color:#8a93a4"><strong style="display:block;color:#536079;margin-bottom:6px">Nenhuma etapa cadastrada</strong>Crie a agenda de ${esc(S.currentLocation)} para ${S.audience==='efetivos'?'Efetivos • Dia '+S.day:(S.audience==='estagiarios'?'Estagiários • Horário único':'Aprendizes • '+S.apprenticeShift)}.</div>`;renderLiveProgress();window.PINC_AGENDA_VIEW?.refresh({rows:a,location:S.currentLocation,audience:S.audience,period:currentPeriodKey(),actualTimes})}
+function renderAgenda(){roomBar('agenda');applyManagementResets();applyLocationAgendaPolicy();const a=list();const el=document.getElementById('agendaList');if(el)el.innerHTML=a.length?a.map((x,i)=>{const real=actualTimes(x,i),realText=real.start||real.end?` • Real: ${esc(real.start||'—')} → ${esc(real.end||'—')}`:'';return `<div class="agenda-row"><div class="num">${i+1}</div><div class="stage-name"><strong>${esc(x[0])}</strong><span>${esc(x[1])}${realText}</span></div><div class="cell"><strong>${esc(x[2])}</strong><span>horário previsto</span></div><div class="cell"><strong>${Number(x[3])||0} min</strong><span>duração prevista</span></div><div class="row-actions"><button class="icon-btn" title="Editar etapa" onclick="editStage(${i})">✎</button><button class="icon-btn" title="Editar horário real" onclick="openActualTimeModal(${i})">◷</button><button class="icon-btn delete" title="Excluir" onclick="removeStage(${i})">×</button></div></div>`}).join(''):`<div style="padding:44px;text-align:center;color:#8a93a4"><strong style="display:block;color:#536079;margin-bottom:6px">Nenhuma etapa cadastrada</strong>Crie a agenda de ${esc(S.currentLocation)} para ${S.audience==='efetivos'?'Efetivos • Dia '+S.day:(S.audience==='estagiarios'?'Estagiários • Horário único':'Aprendizes • '+S.apprenticeShift)}.</div>`;renderLiveProgress();window.PINC_AGENDA_VIEW?.refresh({rows:a,location:S.currentLocation,audience:S.audience,period:currentPeriodKey(),actualTimes})}
 function renderLiveProgress(){const pct=document.getElementById('progressPct'),fill=document.getElementById('progressFill'),copy=document.getElementById('progressCopy');if(!pct||!fill||!copy)return;const d=progressData();pct.textContent=d.pct+'%';fill.style.width=d.pct+'%';copy.textContent=d.pct>=100?'PINC concluído.':`${d.completed} de ${d.totalStages} etapas concluídas • Agora: ${d.current}`}
 function setAudience(v){if(!['efetivos','aprendizes','estagiarios'].includes(v))return;if(isGoianiaLocation()&&v==='estagiarios')return toast('Em Goiânia estão disponíveis Efetivos e Aprendizes.');S.audience=v;renderAgenda();persist()}
 function setDay(d){const day=Number(d);if(day!==1&&day!==2)return;if(isGoianiaLocation()&&day!==1)return toast('Em Goiânia o PINC acontece em um único dia.');S.day=day;S.audience='efetivos';renderAgenda();persist()}
@@ -988,13 +1055,14 @@ function effectiveParticipantPresence(p){
   else if(p.attendance?.schema===2)p.present=false;
   if(!p.present&&p.welcomeDone)p.welcomeDone=false;
 }
-function renderAbs(){
+function renderAbs(){roomBar('registros');
   normalizeParticipantLocations();updateRegistryRecoveryButton();
   const allRows=participantsHere(),day=registrySelectedDay(),
     query=normalizeHeaderText(g('registrySearch')?.value||''),
     statusFilter=g('registryStatusFilter')?.value||'all';
   const statusFor=p=>day===2&&!participantDay2Applies(p)?'na':attendanceValue(p,day);
   const rows=allRows.filter(p=>{
+    if(twoRooms()&&(registryRoom||registryRoom===0)&&(!roomEffective(p)||(p.room||0)!==registryRoom))return false;
     const status=statusFor(p),audienceFilter=g('registryAudienceFilter')?.value||'all';
     if(audienceFilter!=='all'&&!normalizeHeaderText(p.audience||'Efetivos').includes(audienceFilter))return false;
     if(statusFilter==='present'&&status!=='present')return false;
@@ -1046,7 +1114,7 @@ const PARTICIPANT_FIELDS=[
   {key:'manager',label:'Gestor Imediato',input:'aManager',aliases:['gestor imediato','gestor','nome do gestor imediato']}
 ];
 function participantHeaderHTML(){return PARTICIPANT_FIELDS.map(f=>`<th>${esc(f.label)}</th>`).join('')}
-function participantCells(p){return PARTICIPANT_FIELDS.map(f=>`<td>${f.key==='name'?`<strong>${esc(p[f.key]||'—')}</strong>`:esc(p[f.key]||'—')}</td>`).join('')}
+function participantCells(p){return PARTICIPANT_FIELDS.map(f=>`<td>${f.key==='name'?`<strong>${esc(p[f.key]||'—')}</strong>${roomSelect(p)}`:esc(p[f.key]||'—')}</td>`).join('')}
 function participantRequiredText(){return PARTICIPANT_FIELDS.map(f=>f.label).join(' | ')}
 function openAbsentModal(){
   const fields=PARTICIPANT_FIELDS.map(f=>`<div class="field"><label for="${f.input}">${esc(f.label)} *</label><input id="${f.input}" required autocomplete="off" ${['matricula','cdc'].includes(f.key)?'inputmode="numeric"':''}></div>`).join('');
@@ -1180,8 +1248,8 @@ async function initManagementResets(){
   if(managementResetUnsub)managementResetUnsub();managementResetLocation=loc;
   managementResetUnsub=sharedDb.collection('pincLocks').where('location','==',loc).onSnapshot(snap=>{if(S.currentLocation!==loc||snap.metadata?.hasPendingWrites)return;managementResets=window.PINC_RESET.events(snap.docs.map(d=>d.data()));applyManagementResets();saveLocalSharedSnapshot();renderAgenda();renderReports();renderWelcome()},e=>console.warn('PINC reset sync',e));
 }
-function reportContext(){return{location:S.currentLocation,audience:reportAudience,period:reportAudience==='efetivos'?String(reportDay):reportAudience==='estagiarios'?'unico':reportShift}}
-function reportPeriodLabel(){return reportAudience==='efetivos'?`Dia ${reportDay}`:reportAudience==='estagiarios'?'Horário único':reportShift==='matutino'?'Matutino':'Vespertino'}
+function reportContext(){return{location:S.currentLocation,audience:reportAudience,period:reportAudience==='efetivos'?roomKey(reportDay):reportAudience==='estagiarios'?'unico':reportShift}}
+function reportPeriodLabel(){return reportAudience==='efetivos'?`Dia ${reportDay}${twoRooms()?' • '+roomName():''}`:reportAudience==='estagiarios'?'Horário único':reportShift==='matutino'?'Matutino':'Vespertino'}
 function reportContextLabel(){return `${S.currentLocation} • ${reportAudience==='efetivos'?'Efetivos':reportAudience==='estagiarios'?'Estagiários':'Aprendizes'} • ${reportPeriodLabel()}`}
 function setReportAudience(value){reportAudience=value;renderReports()}
 function setReportDay(value){reportDay=value;renderReports()}
@@ -1201,7 +1269,7 @@ function openAgendaReset(){
 function openReportReset(){const context=reportContext();window.__pendingPeriodReset={...context,periods:[context.period],kind:'report'};confirmDialog('Resetar relatório',`Deseja limpar o relatório de ${reportContextLabel()}? A programação e o andamento da Agenda serão mantidos.`, 'Resetar relatório','confirmPeriodReset()',true)}
 async function confirmPeriodReset(){
   if(resetBusy)return;const pending=window.__pendingPeriodReset;if(!pending||pending.location!==S.currentLocation)return toast('A localidade mudou. Abra a confirmação novamente.');
-  const target={...pending};if(target.kind==='agenda'){const value=g('agendaResetPeriod')?.value;target.periods=value==='both'?['1','2']:[value];}
+  const target={...pending};if(target.kind==='agenda'){const value=g('agendaResetPeriod')?.value;target.periods=value==='both'?['1','2']:[value];if(target.audience==='efetivos')target.periods=target.periods.map(roomKey);}
   if(!target.periods?.every(Boolean))return;resetBusy=true;
   const buttons=[...g('modal').querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
   try{
@@ -1215,7 +1283,7 @@ async function confirmPeriodReset(){
 }
 
 function reportData(){const t=Math.max(0,+S.settings?.tolerance||10);const context=reportContext();const rows=(S.reports||[]).filter(r=>window.PINC_RESET.reportMatches(r,context.location,context.audience,context.period)).filter(r=>Number.isFinite(+r.planned)&&Number.isFinite(+r.actual)&&+r.actual>=0).map(r=>({...r,planned:+r.planned||0,actual:+r.actual||0}));const late=rows.filter(r=>r.actual-r.planned>t),early=rows.filter(r=>r.planned-r.actual>t),ok=rows.filter(r=>Math.abs(r.actual-r.planned)<=t),bal=rows.reduce((sum,r)=>sum+(r.actual-r.planned),0);const opp=[];if(late.length)opp.push('Revisar a duração das etapas com atraso recorrente.');if(early.length)opp.push('Redistribuir o tempo ganho para etapas mais críticas.');if(rows.length)opp.push('Comparar os desvios por edição para identificar padrões recorrentes.');if(!rows.length)opp.push('O relatório será preenchido conforme as etapas forem finalizadas ou tiverem horário real registrado.');return{t,rows,late,early,ok,bal,opp}}
-function renderReports(){applyManagementResets();renderReportControls();const d=reportData();lateCount.textContent=d.late.length;earlyCount.textContent=d.early.length;okCount.textContent=d.ok.length;balance.textContent=(d.bal>0?'+':'')+d.bal+' min';toleranceChip.textContent=`Tolerância ±${d.t} min`;let dev=[...d.late.map(x=>[x,'red','+'+(x.actual-x.planned)+' min']),...d.early.map(x=>[x,'green','-'+(x.planned-x.actual)+' min'])];deviationList.innerHTML=dev.length?dev.map(v=>`<div class="report-row"><div><strong>${esc(v[0].stage)}</strong><span>Previsto ${v[0].planned} min • realizado ${v[0].actual} min</span></div><span class="status ${v[1]}">${v[2]}</span></div>`).join(''):'<div class="hint">Nenhum desvio relevante.</div>';oppList.innerHTML=d.opp.map(x=>`<div class="opp">${x}</div>`).join('')}
+function renderReports(){roomBar('relatorios');applyManagementResets();renderReportControls();const d=reportData();lateCount.textContent=d.late.length;earlyCount.textContent=d.early.length;okCount.textContent=d.ok.length;balance.textContent=(d.bal>0?'+':'')+d.bal+' min';toleranceChip.textContent=`Tolerância ±${d.t} min`;let dev=[...d.late.map(x=>[x,'red','+'+(x.actual-x.planned)+' min']),...d.early.map(x=>[x,'green','-'+(x.planned-x.actual)+' min'])];deviationList.innerHTML=dev.length?dev.map(v=>`<div class="report-row"><div><strong>${esc(v[0].stage)}</strong><span>Previsto ${v[0].planned} min • realizado ${v[0].actual} min</span></div><span class="status ${v[1]}">${v[2]}</span></div>`).join(''):'<div class="hint">Nenhum desvio relevante.</div>';oppList.innerHTML=d.opp.map(x=>`<div class="opp">${x}</div>`).join('')}
 function downloadReportPDF(){
   const d=reportData();
   const deviationRows=[...d.late.map(x=>`<tr><td>${esc(x.stage)}</td><td>${x.planned} min</td><td>${x.actual} min</td><td class="bad">+${x.actual-x.planned} min</td><td><span class="pill bad-bg">Atraso</span></td></tr>`),...d.early.map(x=>`<tr><td>${esc(x.stage)}</td><td>${x.planned} min</td><td>${x.actual} min</td><td class="good">-${x.planned-x.actual} min</td><td><span class="pill good-bg">Adiantada</span></td></tr>`)].join('');
@@ -1228,14 +1296,14 @@ function downloadReportPDF(){
   w.document.open();w.document.write(html);w.document.close();
 }
 function release(group){const labels={efetivosHypera:'Hypera',efetivosBrainfarma:'Brainfarma & Cosmed',aprendizes:'Aprendizes'};window.__pendingRelease=group;confirmDialog('Liberar acolhimento',`Deseja liberar o acolhimento para ${labels[group]||group}?`,'Liberar acolhimento','confirmRelease()',false)}
-function currentWelcomeReleaseTime(group){const loc=S.currentLocation||S.locations?.[0]?.name||'Anápolis';if(group==='aprendizes'){const per=S.apprenticeShift||'matutino';return S.welcomeSchedule?.[loc]?.aprendizes?.[per]?.aprendizes||''}const per='2',cfg=S.welcomeSchedule?.[loc]?.efetivos?.[per]||{};return group==='efetivosHypera'?(cfg.hypera||''):(cfg.brainfarma||'')}
+function currentWelcomeReleaseTime(group){if(twoRooms()&&group.startsWith('efetivos'))return roomWelcome(group)?.[2]||'';const loc=S.currentLocation||S.locations?.[0]?.name||'Anápolis';if(group==='aprendizes'){const per=S.apprenticeShift||'matutino';return S.welcomeSchedule?.[loc]?.aprendizes?.[per]?.aprendizes||''}const per='2',cfg=S.welcomeSchedule?.[loc]?.efetivos?.[per]||{};return group==='efetivosHypera'?(cfg.hypera||''):(cfg.brainfarma||'')}
 function welcomeTeamsMessage(group){const time=currentWelcomeReleaseTime(group)||'A confirmar';if(group==='efetivosHypera')return `💜 Chegou a hora do **Acolhimento Hypera!**
 Cada detalhe **faz a diferença** para quem está chegando.
 
 **Etapa:** Acolhimento Hypera
 **Horário:** ${time}
-**Sala:** Auditório Goiás
-**Duração:** 30 minutos
+**Sala:** ${twoRooms()?roomName():'Auditório Goiás'}
+**Duração:** ${twoRooms()?(roomWelcome(group)?.[3]||'—'):30} minutos
 
 Para que tudo **flua de forma leve e marcante**, pedimos atenção especial ao **horário de início!**
 E lembre-se de informar o seu CDC no momento do acolhimento.
@@ -1246,8 +1314,8 @@ Cada detalhe **faz a diferença** para quem está chegando.
 
 **Etapa:** Acolhimento Brainfarma & Cosmed
 **Horário:** ${time}
-**Sala:** Auditório Goiás
-**Duração:** 30 minutos
+**Sala:** ${twoRooms()?roomName():'Auditório Goiás'}
+**Duração:** ${twoRooms()?(roomWelcome(group)?.[3]||'—'):30} minutos
 
 Para que tudo **flua de forma leve e marcante**, pedimos atenção especial ao **horário de início!**
 E lembre-se de informar o seu CDC no momento do acolhimento.
@@ -1272,7 +1340,7 @@ async function enableStarsBroadcast(){const loc=S.currentLocation||S.locations?.
 
 /* A seleção permanece apenas em memória; confirmações usam os mesmos registros de presença. */
 function welcomeCdcKey(p){return String(p?.cdc??'').trim()}
-function welcomePendingHere(){return participantsHere().filter(p=>p.present&&!p.welcomeDone)}
+function welcomePendingHere(){return participantsHere().filter(p=>roomMatches(p)&&p.present&&!p.welcomeDone)}
 /* Relatório de acolhimento por CDC: somente colaboradores presentes, incluindo pendentes. */
 function welcomeReportCdcs(){
   return [...new Set(participantsHere().filter(p=>p.present).map(welcomeCdcKey).filter(Boolean))]
@@ -1427,9 +1495,9 @@ function welcomeStarResponsible(){
   }
   return{id:star.id,name:star.name,matricula:String(star.matricula),cdc:String(star.cdc)};
 }
-function renderWelcome(){
+function renderWelcome(){roomBar('acolhimento');
   updateRegistryRecoveryButton();const table=g('welcomeTable');if(!table)return;
-  const present=participantsHere().filter(p=>p.present),done=present.filter(p=>!!p.welcomeDone).length;
+  const present=participantsHere().filter(p=>roomMatches(p)&&p.present),done=present.filter(p=>!!p.welcomeDone).length;
   if(g('welcomeLocation'))g('welcomeLocation').textContent=S.currentLocation;
   if(g('welcomePresentCount'))g('welcomePresentCount').textContent=present.length;
   if(g('welcomeDoneCount'))g('welcomeDoneCount').textContent=done;
