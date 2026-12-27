@@ -612,7 +612,7 @@
 </div></main></div>
 <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle">Modal</h3><button type="button" class="icon-btn" aria-label="Fechar janela" onclick="closeModal()">×</button></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
 <div class="toast" id="toast"></div>
-<script src="pinc-agenda.js?v=20261227-salas-sync"></script>
+<script src="pinc-agenda.js?v=20261227-roomfeed1"></script>
 <script src="pinc-reset.js?v=20261227-salas"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -883,30 +883,74 @@ async function drainRoomListener(){
  roomListenerPending=null;
  try{const snap=await sharedRef.get({source:'server'});if(snap.exists)roomSnapshot(snap.data())}catch(e){roomOffline=true;renderSalas()}
 }
+var roomFeedStop,roomFeedState,roomFeedCode,roomFeedToken=0,roomFeedTimer;
+function roomFeedFailure(error){
+ roomFeedState='error';roomFeedCode=error?.code||'unknown';renderSalas()
+}
+function roomConnectionMessage(){
+ if(roomFeedCode==='permission-denied')return 'O Firebase não autorizou a leitura das salas.';
+ if(roomFeedCode==='unauthenticated'||String(roomFeedCode).startsWith('auth/'))return 'Não foi possível validar a sessão do PINC.';
+ if(roomFeedState==='error')return 'Não foi possível consultar as salas ('+roomFeedCode+').';
+ if(roomFeedState==='ready'&&!roomDirectory)return 'Conferindo os cadastros anteriores…';
+ if(roomFeedState==='cached')return 'Aguardando confirmação do servidor.';
+ return 'Consultando as salas…'
+}
+function startEmptyRoomFeed(){
+ receiveRoomDirectory({agenda:{_anpRoomsV1:{revision:1,enabled:false,active:[],details:{}}}})
+}
+function monitorRooms(){
+ if(!sharedDb||!sharedAuthUser)return;
+ if(roomFeedStop)roomFeedStop();
+ const token=++roomFeedToken;
+ roomFeedState='loading';roomFeedCode='';clearTimeout(roomFeedTimer);
+ roomFeedTimer=setTimeout(()=>{if(token===roomFeedToken&&roomFeedState==='loading'){roomFeedState='cached';renderSalas()}},9000);
+ const query=sharedDb.collection('pincLocks').where('type','==','pincAnpRoomsV2');
+ roomFeedStop=query.onSnapshot({includeMetadataChanges:true},snap=>{
+  if(token!==roomFeedToken||snap.metadata.hasPendingWrites)return;
+  if(snap.metadata.fromCache){roomFeedState='cached';renderSalas();return}
+  clearTimeout(roomFeedTimer);
+  const newest=snap.docs.map(d=>d.data().directory).filter(d=>d&&Array.isArray(d.active)&&Number.isSafeInteger(d.revision)).sort((a,b)=>b.revision-a.revision)[0];
+  roomFeedState='ready';roomFeedCode='';
+  if(newest)receiveRoomDirectory({agenda:{_anpRoomsV1:newest}});
+  else if(!roomDirectory&&(roomOffline||sharedReady))startEmptyRoomFeed();
+  if(roomDirectory){hydrateRooms();saveLocalSharedSnapshot();refreshRooms()}else renderSalas()
+ },e=>{if(token===roomFeedToken)roomFeedFailure(e)})
+}
+async function retryRooms(){
+ if(sharedInitPromise)return;
+ roomFeedCode='';roomFeedState='loading';renderSalas();
+ if(!sharedReady||!sharedDb||!sharedAuthUser){await initSharedCloud();return}
+ try{await sharedAuthUser.getIdToken(true);monitorRooms()}catch(e){roomFeedFailure(e)}
+}
+function roomOnlyRecord(r){
+ const clean={revision:r.revision,enabled:!!r.enabled,active:[...r.active],details:{}};
+ for(const k of catalog(r)){
+  clean[k]=r[k];clean['cap'+k]=Number(r['cap'+k])||0;
+  const d=r.details?.[k]||{};
+  clean.details[k]={place:String(d.place||''),items:String(d.items||''),notes:String(d.notes||'')}
+ }
+ return clean
+}
 async function commitRoomDirectory(r,change){
- if(roomSaving||!sharedReady||!roomDirectory)throw Error('Aguarde a conexão com a base online.');
+ if(roomSaving||roomFeedState!=='ready'||!roomDirectory)throw Error('Aguarde a conexão com as salas.');
  const base=r.revision,loc=S.currentLocation;
  roomSaving=true;
  try{
-  if(!await flushSharedSync())throw Error('Sincronize os registros antes de salvar.');
-  if(S.currentLocation!==loc||roomDirectory.revision!==base)throw Error('O cadastro mudou. Reabra a sala.');
-  const result=await sharedDb.runTransaction(async tx=>{
-    const snap=await tx.get(sharedRef),data=snap.data()||{};
-    if(data.agenda?._anpRoomsV1?.revision!==base)throw Error('As salas foram alteradas em outro dispositivo. Reabra o cadastro.');
-    const directory={...r,revision:base+1},patch={agenda:{_anpRoomsV1:directory}};
-    const fields=['agenda._anpRoomsV1'];
-    if(change&&Array.isArray(data.participants)){
-      const people=data.participants.filter(p=>participantLocationKey(p.location)==='anapolis'&&roomEffective(p));
-      distributeRows(people,directory,false);
-      patch.participants=data.participants;fields.push('participants')
-    }
-    tx.set(sharedRef,patch,{mergeFields:fields});
-    return {...data,agenda:{...data.agenda,...patch.agenda}}
+  const directory=roomOnlyRecord({...r,revision:base+1});
+  const ref=sharedDb.collection('pincLocks').doc('anp-rooms-v2-'+String(directory.revision).padStart(10,'0'));
+  await sharedDb.runTransaction(async tx=>{
+   const existing=await tx.get(ref);
+   if(existing.exists||S.currentLocation!==loc||roomDirectory.revision!==base)throw Error('As salas mudaram. Reabra o cadastro.');
+   tx.set(ref,{type:'pincAnpRoomsV2',location:loc,ownerUid:sharedAuthUser.uid,directory,createdAt:firebase.firestore.FieldValue.serverTimestamp()})
   });
-  roomSaving=false;roomSnapshot(result);return true
+  receiveRoomDirectory({agenda:{_anpRoomsV1:directory}});
+  if(change&&S.currentLocation===loc){
+   distributeRows(sortedRooms(),directory,false);registryRoom=null;syncAbsents();
+   if(sharedReady)scheduleSharedSync()
+  }
+  return true
  }finally{roomSaving=false;drainRoomListener()}
 }
-
 function applyOnlineRegistrySnapshot(data){
   if(!data||!Array.isArray(data.participants)||sharedWrite)return;
   if(!sharedBaseline||sharedSignature()===lastSharedSignature){applySharedCore(data);updateRegistryRecoveryButton();return}
@@ -930,7 +974,8 @@ async function connectSharedCore(){
     if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);
     const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
     sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');
-    const deviceRows=resetRoomRows(structuredClone(S.participants||[]));
+    monitorRooms();
+    const deviceRows=structuredClone(S.participants||[]);
     // Load the central participant list before any unrelated queries.
     let cloud;
     try{cloud=await initializeRoomDirectory()}
@@ -945,7 +990,7 @@ async function connectSharedCore(){
         catch(retry){if(retry?.code!=='permission-denied'||!Array.isArray(cloud.participants))throw retry;console.warn('PINC salas sem permissão de gravação',retry.code)}
       }
     }
-    receiveRoomDirectory(cloud);if(!Array.isArray(cloud.participants))S.participants=deviceRows;
+    receiveRoomDirectory(cloud);if(!Array.isArray(cloud.participants))S.participants=roomDirectory?.revision>1?deviceRows:resetRoomRows(deviceRows);
     if(Array.isArray(cloud?.participants)){
       rememberUnsyncedRegistry(deviceRows,cloud.participants);
       applySharedCore(cloud);
@@ -954,7 +999,7 @@ async function connectSharedCore(){
       sharedBaseline={...sharedPayload(),participants:[],absents:[]};
       lastSharedSignature='';
     }
-    sharedReady=true;roomOffline=false;renderSalas();registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
+    sharedReady=true;roomOffline=false;if(!roomDirectory&&roomFeedState==='ready')startEmptyRoomFeed();renderSalas();registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
     if(!Array.isArray(cloud?.participants))scheduleSharedSync();
     if(sharedUnsub)sharedUnsub();
     sharedUnsub=sharedRef.onSnapshot({includeMetadataChanges:true},snap=>{
@@ -968,7 +1013,7 @@ async function connectSharedCore(){
     // Neither access, reset nor agenda queries can block registry hydration.
     Promise.allSettled([initManagementResets(),syncAccessSnapshotOnInit(),loadLocationAgendaFromCloud(S.currentLocation)]).then(()=>{snapshotCurrentLocationState();lastAgendaRealtimeSignature='';scheduleAgendaRealtime();renderAgenda();renderReports();renderAbs();renderWelcome()});
     return true;
-  }catch(e){console.error('PINC shared init',e);sharedReady=false;roomOffline=true;renderSalas();registrySyncLabel(e.code==='permission-denied'?'Acesso negado pelo Firebase. Sincronização indisponível.': 'Base online indisponível • '+(e.code||'erro de conexão'));return false}
+  }catch(e){console.error('PINC shared init',e);sharedReady=false;roomOffline=true;if(!sharedDb||!sharedAuthUser)roomFeedFailure(e);else if(roomFeedState==='ready'&&!roomDirectory)startEmptyRoomFeed();renderSalas();registrySyncLabel(e.code==='permission-denied'?'Acesso negado pelo Firebase. Sincronização indisponível.': 'Base online indisponível • '+(e.code||'erro de conexão'));return false}
 }
 function scheduleSharedSync(){
   if(!sharedReady||!sharedRef||sharedSignature()===lastSharedSignature)return;
@@ -986,7 +1031,7 @@ async function flushSharedSync(){
       const merged=await sharedDb.runTransaction(async tx=>{
         const snap=await tx.get(sharedRef),remote=snap.exists?snap.data():{};
         const participants=mergeRegistryRows(base.participants,local.participants,remote.participants);
-        const directory=remote.agenda?._anpRoomsV1;
+        const directory=roomDirectory;
         if(directory&&directory.revision!==baseRoomRevision){
           const oldRows=registryMap(remote.participants);
           for(const p of participants)if(participantLocationKey(p.location)==='anapolis'&&roomEffective(p)){
@@ -1058,7 +1103,7 @@ function consumeManagementState(raw){
 if(syncChannel)syncChannel.onmessage=e=>{consumeManagementState(e.data);renderAgenda();renderReports();renderWelcome()};
 window.addEventListener('storage',e=>{if((e.key===STORAGE||e.key===BACKUP_STORAGE)&&e.newValue){consumeManagementState(JSON.parse(e.newValue));renderAgenda();renderReports();renderWelcome()}});
 window.addEventListener('beforeunload',()=>persist({broadcast:false}));
-window.addEventListener('online',()=>{if(sharedReady)flushSharedSync();else initSharedCloud()});
+window.addEventListener('online',()=>{if(sharedReady){flushSharedSync();if(roomFeedState!=='ready')monitorRooms()}else initSharedCloud()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('#registros.view.active,#acolhimento.view.active'))refreshRegistryOnline(false)});
 window.addEventListener('pageshow',()=>{if(document.querySelector('#registros.view.active,#acolhimento.view.active'))refreshRegistryOnline(false)});
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2300)}
@@ -1086,11 +1131,13 @@ function validSeats(n){return Number.isSafeInteger(n)&&n>0}
 function renderSalas(){hydrateRooms();
  const host=g('salas');if(!host||!host.classList.contains('active'))return;
  if(participantLocationKey(S.currentLocation)!=='anapolis'){host.innerHTML='<div class="card">O cadastro de salas está disponível para Efetivos de Anápolis.</div>';return}
- if(sharedReady&&!roomDirectory){host.innerHTML='<div class="card plan-box">A base de salas não pôde ser inicializada. Confira a permissão de gravação no Firebase.</div>';return}
- if(!roomDirectory||!sharedReady){host.innerHTML='<div class="card">'+(roomOffline?'Sem conexão com a base de salas. <button class="btn secondary" onclick="initSharedCloud()">Reconectar</button>':'Buscando salas na base online…')+'</div>';return}
+ const connected=roomFeedState==='ready';
+ const retry='<button class="btn secondary" onclick="retryRooms()">Tentar novamente</button>';
+ if(!roomDirectory){host.innerHTML='<div class="card plan-box" role="status">'+esc(roomConnectionMessage())+' '+retry+'</div>';return}
+ const notice=!connected?'<div class="plan-box" role="status">'+esc(roomConnectionMessage())+' Exibindo a última versão recebida. '+retry+'</div>':!sharedReady||roomOffline?'<div class="plan-box" role="status">Salas conectadas. Os registros de pessoas ainda não foram sincronizados. As contagens podem estar desatualizadas. '+retry+'</div>':'';
  const r=S.agenda.rooms||{},ids=catalog(r),active=roomIds(r),people=sortedRooms(),total=active.reduce((sum,k)=>sum+(Number(r['cap'+k])||0),0);
  const pending=people.filter(p=>!active.includes(p.room)).length;
- host.innerHTML=`<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2><small>${roomOffline?'Sem conexão · Últimos dados recebidos':'Cadastro online · Atualização automática'}</small></div><button class="btn primary" onclick="editRoom()">＋ Cadastrar sala</button></div>
+ host.innerHTML=`${notice}<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2><small>${connected?'Salas online · Atualização automática':'Visualização da última versão'}</small></div><button class="btn primary" ${connected?'':'disabled'} onclick="editRoom()">＋ Cadastrar sala</button></div>
  ${plannedRoomBanner()}<div class="sr-stats">${[['Salas ativas',active.length],['Vagas',total],['Participantes',people.length],['Sem sala',pending]].map(([label,n])=>`<div><small>${label}</small><b>${n}</b></div>`).join('')}</div>
  <div class="sr-head"><p>Distribuição em ordem alfabética, seguindo a ordem dos grupos nos dois dias.</p>${active.length?'<div><button class="btn secondary" onclick="redistribute()">Distribuir A–Z</button></div>':''}</div>
  <div class="sr-list">${ids.map(k=>{
@@ -1099,7 +1146,7 @@ function renderSalas(){hydrateRooms();
  <p>${esc(info.place||'Localização não informada')}</p>
  <b>${used} de ${cap||'—'} vagas</b><progress max="${cap||1}" value="${used}"></progress>
  <p><b>Recursos</b> · ${esc(info.items||'Não informados')}</p>${info.notes?'<p>'+esc(info.notes)+'</p>':''}
- <div><button class="btn secondary" onclick="editRoom('${k}')">Editar</button> ${on?`<button class="btn primary" onclick="goRoom('${k}')">Ver agenda</button>`:''}</div></article>`
+ <div><button class="btn secondary" ${connected?'':'disabled'} onclick="editRoom('${k}')">Editar</button> ${on?`<button class="btn primary" onclick="goRoom('${k}')">Ver agenda</button>`:''}</div></article>`
  }).join('')||'<article><h3>Cadastre a primeira sala</h3><p>O grupo A aproveitará a agenda atual. Cada novo grupo terá uma agenda própria.</p></article>'}</div>`
 }
 function goRoom(k){anpRoom=k;S.audience='efetivos';document.querySelector('.nav [data-view="agenda"]').click();refreshRooms()}
@@ -1131,9 +1178,9 @@ async function saveRoom(k,editing){
  if(change&&sortedRooms().some(p=>p.welcomeDone)&&!confirm('Já há acolhimentos registrados. Deseja atualizar a distribuição das salas?'))return;
  if(roomSaving)return;
  err('Salvando na base online…');
- try{await commitRoomDirectory(r,change)}catch(e){return err(e.code?'Não foi possível salvar online. Confira a conexão e tente novamente.':e.message)}
- anpRoom=on?k:chosenRoom();syncAbsents();snapshotCurrentLocationState();saveLocalSharedSnapshot();scheduleAgendaRealtime();scheduleStarsFeedPublish();
- closeModal();refreshRooms();toast('Sala salva na base online.')
+ try{await commitRoomDirectory(r,change)}catch(e){return err(e.code==='permission-denied'?'O Firebase não autorizou salvar a sala.':e.code?'Não foi possível salvar a sala. Tente novamente.':e.message)}
+ anpRoom=on?k:chosenRoom();syncAbsents();snapshotCurrentLocationState();saveLocalSharedSnapshot();if(sharedReady){scheduleAgendaRealtime();scheduleStarsFeedPublish()}
+ closeModal();refreshRooms();toast(sharedReady?'Sala salva na base online.':'Sala salva. Registros de pessoas aguardam sincronização.')
 }
 function redistribute(){
  if(!confirm('Redistribuir todos em ordem alfabética? As escolhas manuais serão substituídas.'))return;

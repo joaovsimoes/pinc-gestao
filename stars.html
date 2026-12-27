@@ -164,7 +164,7 @@ body{background:#f5f3f9}body:before,body:after{display:none}
     </div>
 </section>
 </main></div>
-<script src="pinc-agenda.js?v=20261227-salas-sync"></script>
+<script src="pinc-agenda.js?v=20261227-roomfeed1"></script>
 <script src="pinc-reset.js?v=20261227-salas"></script>
 <script src="pinc-schedule.js?v=20261009-1"></script>
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
@@ -202,7 +202,7 @@ function setStarsSyncStatus(ready){
 function acceptStarsAgenda(record){
   if(!record?.agenda)return false;
   const stamp=window.PINC_AGENDA.version(record);if(stamp<starsAgendaAt)return false;
-  if(stamp>starsAgendaAt||!list().length){starsAgendaAt=stamp;applyAgendaPayloadStars(record.agenda,'core')}
+  if(stamp>starsAgendaAt||!list().length||Number(record.agenda.rooms?.revision||0)>Number(S.agenda?.rooms?.revision||0)){starsAgendaAt=stamp;applyAgendaPayloadStars(record.agenda,'core')}
   if(Array.isArray(record.reports))mergeStarsReports(record.reports);
   return true;
 }
@@ -216,7 +216,7 @@ function applySharedCoreStars(data){
   if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);
   if(data.welcomeSchedule)S.welcomeSchedule=structuredClone(data.welcomeSchedule);
   acceptStarsAgenda(window.PINC_AGENDA.latest(starsRows,selected.location,data));
-  if(data.agenda?._anpRoomsV1&&starsLocationKey(selected.location)==='anapolis')S.agenda.rooms=structuredClone(data.agenda._anpRoomsV1);
+  if(data.agenda?._anpRoomsV1&&Number(data.agenda._anpRoomsV1.revision)>Number(S.agenda?.rooms?.revision||0)&&starsLocationKey(selected.location)==='anapolis')S.agenda.rooms=structuredClone(data.agenda._anpRoomsV1);
   saveStarsSnapshot();renderLocations();if(!dashboardView.classList.contains('hidden'))renderDashboard();
 }
 async function initSharedCoreStars(){try{if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();starsDb=firebase.firestore();const coreRef=starsDb.collection('pincShared').doc('core');if(starsSharedUnsub)starsSharedUnsub();starsSharedUnsub=coreRef.onSnapshot(s=>{if(s.exists)applySharedCoreStars(s.data())},e=>console.error('PINC agenda sync',e))}catch(e){console.error('PINC agenda init',e)}}

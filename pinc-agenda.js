@@ -24,7 +24,7 @@
     const locKey = String(location || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     if (core?.agenda && (!core.agenda._anpRoomsV1 || core.agenda.efetivos) && (core.location === location || (!core.location && locKey === 'anapolis'))) candidates.push(core);
     const best=candidates.sort((a, b) => version(b) - version(a))[0] || null;
-    const rooms=core?.agenda?._anpRoomsV1;
+    const rooms=[core?.agenda?._anpRoomsV1,best?.agenda?.rooms,...(rows||[]).filter(x=>x.type==='pincAnpRoomsV2').map(x=>x.directory)].filter(x=>x?.revision).sort((a,b)=>b.revision-a.revision)[0];
     return best&&rooms&&locKey==='anapolis'?{...best,agenda:{...best.agenda,rooms}}:best;
   }
   function roomIds(r){
