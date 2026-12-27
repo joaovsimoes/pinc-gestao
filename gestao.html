@@ -359,6 +359,69 @@
 .sr-form label{font-weight:600}.sr-form input:not([type=checkbox]),.sr-form textarea{display:block;font:inherit;font-weight:400;padding:10px;border:1px solid #dad7e5;border-radius:9px;width:100%;margin-top:5px}
 .sr-form input[type=checkbox]{width:16px;height:16px;accent-color:#7325cf}.sr-form small{color:#64647a;line-height:1.5}
 @media(max-width:680px){.sr-stats{grid-template-columns:repeat(2,1fr)}}
+</style><style>
+.plan-box{padding:15px 18px;border-radius:12px;border:1px solid #e3daf6;background:#f7f4ff;color:#482580;font-size:14px;line-height:1.45;margin:12px 0}
+#roomReportPanel:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#roomReportPanel p{margin:3px 0;font-size:13px;color:#605b74}
+#registros [hidden],.plan-box[hidden],#rooms-registros[hidden]{display:none!important}
+#registros .page-head,#calendario .page-head{gap:14px;flex-wrap:wrap;align-items:center}
+#registros .registry-day-kpis,#calendario .pinc-cal-stats{border:1px solid #e2e5ef;background:white;gap:0;border-radius:16px;overflow:hidden;margin-bottom:14px}
+#registros .registry-day-kpis .kpi,#calendario .pinc-cal-stats>div{border:0;border-right:1px solid #ececf4;border-radius:0;box-shadow:none;padding:16px 20px;min-height:0;gap:4px}
+#calendario .pinc-cal-stats strong,#registros .registry-day-kpis strong{font-size:21px;letter-spacing:-.45px}
+#calendario .pinc-cal-stats>div:after,#registros .registry-day-kpis .kpi:after{display:none}
+#registros .panel:has(#registrySyncStatus){padding:9px 14px;box-shadow:none;justify-content:flex-start!important;gap:14px!important}
+#registros #registrySyncStatus{font-size:12px!important;margin-left:auto}
+#registros .registry-day-guide{padding:0 4px;background:transparent;border:0;font-size:12px;display:flex;justify-content:flex-end}
+#registros .registry-day-bulk{margin:0;width:auto}
+#registros .registry-day-bulk button{padding:8px 12px}
+#rooms-registros{margin:0 0 10px;font-size:13px;font-weight:600}
+#rooms-registros select,.sr-pick,.day-pick{font:inherit;border-radius:9px;padding:9px 8px;border:1px solid #dce0eb;background:#fff;color:#353751;max-width:100%;cursor:pointer}
+#rooms-registros select{margin-left:6px;max-width:min(100%,340px)}
+#registros .registry-day-table{padding:0;border-radius:15px;box-shadow:none;border:1px solid #e2e5ee}
+#registros .registry-day-table table{min-width:900px;width:100%;table-layout:fixed}
+#registros .registry-day-table th,#registros .registry-day-table td{padding:14px 10px;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:1.45;min-width:0}
+#registros .registry-day-table th{background:#f4f5fa;font-weight:700;color:#505a72;font-size:11px;letter-spacing:.02em}
+#registros .registry-day-table th:first-child{width:21%}
+#registros .registry-day-table th:nth-child(4){width:18%}
+#registros .registry-day-table th.registry-att-header{width:115px;min-width:0}
+#registros .registry-day-table th:last-child{width:68px}
+#absTable small{display:block;color:#646e84;font-size:11px;margin-top:4px}
+#absTable strong{font-size:12px;font-weight:700;color:#22263b}
+#absTable .sr-pick{color:#552398;background:#faf8ff;border-color:#e3d8f7;width:100%;font-weight:600}
+#absTable .day-pick{width:100%;font-weight:700;background:#f4f5f8;color:#505e76}
+#absTable .present{background:#ecfaf4;color:#116349;border-color:#c8eadc}
+#absTable .absent{background:#fff1f3;color:#9c263f;border-color:#f7d4dc}
+#registros select:focus-visible,#calendario button:focus-visible{outline:3px solid #b9a1ef}
+#calendario .pinc-month-board,#calendario .pinc-month-detail{padding:19px;box-shadow:none;border:1px solid #e3e5ee;border-radius:16px}
+#calendario .pinc-month-detail{background:#fcfbff;border-top:3px solid #7441cf}
+#calendario #pincSelectedDayLabel{font-size:19px;line-height:1.3;letter-spacing:-.4px}
+#calendario .pinc-month-weekdays,#calendario .pinc-month-grid{gap:3px}
+#calendario .pinc-month-weekdays{color:#59647c;background:#f6f7fb;border-radius:9px;margin-bottom:6px}
+#calendario .pinc-month-day{min-height:69px;padding:7px;border:1px solid #f0f1f6;border-radius:9px}
+#calendario .pinc-month-day.is-outside{background:#f7f8fb}
+#calendario .pinc-month-day.is-selected{border-color:#7246c7;background:#f6f3ff;box-shadow:inset 0 0 0 1px #7246c7}
+#calendario .pinc-month-day-number{font-size:13px;font-weight:600}
+#calendario .pinc-month-entry{font-size:11px;padding:3px 6px;border-radius:5px;border-left:3px solid currentColor}
+#calendario .pinc-month-empty{min-height:0;padding:16px;font-size:13px}
+#calendario .pinc-cal-upcoming-list button{padding:12px}
+#calendario .pinc-cal-sub{display:block;font-size:12px;line-height:1.5;margin-top:4px}
+@media(min-width:901px){#calendario .pinc-cal-fields{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){
+ #registros .registry-day-table table{min-width:0;display:block}
+ #registros .registry-day-table thead{display:none}
+ #registros #absTable{display:grid;gap:12px;background:#f5f6fa}
+ #registros #absTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:white;padding:14px;border-radius:14px}
+ #registros #absTable td{display:block!important;text-align:left;padding:0;border:none}
+ #registros #absTable td:first-child,#registros #absTable td:nth-child(4),#registros #absTable td:last-child{grid-column:1/-1}
+ #registros #absTable td:before{display:block;content:attr(data-mobile-label);font-size:10px;color:#677187;margin-bottom:4px}
+ #registros #absTable td:last-child{display:flex!important;justify-content:flex-end;align-items:center;gap:8px}
+ #registros #registrySyncStatus{margin:0}
+ #calendario .pinc-month-board{padding:10px}
+ #calendario .pinc-month-grid,#calendario .pinc-month-weekdays{min-width:0}
+ #calendario .pinc-month-day{padding:3px;min-height:52px;gap:3px}
+ #calendario .pinc-month-entry{font-size:0;padding:0;border:0;height:5px;background:currentColor}
+ #calendario .pinc-month-header{flex-wrap:wrap}
+}
 </style></head><body>
 <div class="app">
 <aside class="sidebar">
@@ -428,7 +491,7 @@
   </aside>
 </div>
 <div class="card pinc-cal-panel" id="pincCalendarEditor"><div class="pinc-cal-panel-head"><div><h3 id="pincCalendarFormTitle">Cadastrar PINC</h3><p>Defina o público e o período de realização. Cada integração será um único registro.</p></div><span class="pinc-cal-location-note">Localidade: <b id="pincDaySelectedLocation">Anápolis</b></span></div>
- <div class="pinc-cal-fields"><div class="field"><label for="pincDayAudience">Tipo de PINC *</label><select id="pincDayAudience"><option value="">Selecione o público</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option></select></div><div class="field"><label for="pincDayFrom">Data inicial *</label><input type="date" id="pincDayFrom" onchange="syncPincDayRange()"></div><div class="field"><label for="pincDayUntil">Data final *</label><input type="date" id="pincDayUntil"></div></div>
+ <div class="pinc-cal-fields"><div class="field"><label for="pincDayAudience">Tipo de PINC *</label><select id="pincDayAudience"><option value="">Selecione o público</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option></select></div><div class="field"><label for="pincDayFrom">Data inicial *</label><input type="date" id="pincDayFrom" onchange="syncPincDayRange()"></div><div class="field"><label for="pincDayUntil">Data final *</label><input type="date" id="pincDayUntil"></div><div class="field"><label id="pincExpectedLabel" for="pincExpected">Participantes previstos</label><input id="pincExpected" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 120" oninput="showRoomForecast()"></div></div><div id="pincForecast" class="plan-box" hidden></div>
  <div class="pinc-cal-form-footer"><span id="pincDaysPreview">O acesso ficará disponível nas datas cadastradas, no horário de Brasília.</span><div class="pinc-cal-buttons"><button type="button" class="btn secondary" id="pincDaysCancelEdit" onclick="cancelEditPincEvent()" style="display:none">Cancelar edição</button><button type="button" class="btn primary" id="pincDaysSave" onclick="registerPincDays()">+ Cadastrar PINC</button></div></div></div>
  <div class="card pinc-cal-panel"><div class="pinc-cal-panel-head"><div><h3>PINCs cadastrados</h3><p>Um registro por evento, mesmo quando ele acontece em dois ou mais dias.</p></div><div class="pinc-cal-filters"><select id="pincDaysFilter" aria-label="Filtrar por situação" onchange="renderPincDays()"><option value="all">Todos os períodos</option><option value="future">Hoje e próximos</option><option value="past">Concluídos</option></select><select id="pincDaysFilterAudience" aria-label="Filtrar por público" onchange="renderPincDays()"><option value="all">Todos os públicos</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option><option value="unknown">Não informado</option></select></div></div>
  <div class="pinc-cal-table-wrap"><table class="pinc-cal-table"><thead><tr><th>Período</th><th>Tipo de PINC</th><th>Duração</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="pincDaysList"><tr><td colspan="5" class="pinc-cal-empty">Consultando calendário online...</td></tr></tbody></table></div>
@@ -436,7 +499,7 @@
 </section>
 <section class="view" id="registros">
   <div class="page-head">
-    <div><h2>Registros e presença</h2><p>Confirme a participação dos efetivos separadamente no Dia 1 e no Dia 2. Os dados são sincronizados com o Portal Acolhe+.</p></div>
+    <div><h2>Registros e presença</h2><p>Consulte as salas e confirme a presença de cada dia separadamente.</p></div>
     <div class="head-actions records-head-actions">
       <input id="participantImport" type="file" accept=".csv,text/csv" hidden onchange="handleParticipantImport(event)">
       <button type="button" class="btn secondary" onclick="participantImport.click()">↑ Subir lista</button>
@@ -454,9 +517,7 @@
   </div>
   <div class="card panel" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px"><strong id="registryLocationSummary" style="font-size:13px">Colaboradores da localidade</strong><button type="button" class="btn secondary" onclick="resetRegistryFilters();renderAbs();refreshRegistryOnline()">Atualizar colaboradores</button><span id="registrySyncStatus" role="status" style="font-size:11px;color:#667189">Conectando à base online...</span><button id="registryRecoverButton" type="button" class="btn secondary" hidden onclick="recoverRegistryFromDevice()">Recuperar registros locais</button></div>
   <div class="card panel registry-day-guide">
-    <div class="registry-day-guide-icon" aria-hidden="true">✓</div>
-    <div><strong>Presença por dia</strong><p>Marque cada colaborador como <b>Presente</b>, <b>Ausente</b> ou <b>Pendente</b> em cada dia. A marcação do Dia 1 não preenche automaticamente o Dia 2. Presenças já registradas anteriormente são preservadas como referência do Dia 1.</p></div>
-    <div class="registry-day-bulk"><button type="button" class="btn secondary" onclick="markAllAttendance(1,'present')">✓ Presentes Dia 1</button><button type="button" class="btn secondary" id="registryDay2Bulk" onclick="markAllAttendance(2,'present')">✓ Presentes Dia 2</button></div>
+    <strong>Marcar todos como presentes</strong><div class="registry-day-bulk"><button type="button" class="btn secondary" onclick="markAllAttendance(1,'present')">✓ Presentes Dia 1</button><button type="button" class="btn secondary" id="registryDay2Bulk" onclick="markAllAttendance(2,'present')">✓ Presentes Dia 2</button></div>
   </div>
   <div class="card registry-tools registry-day-tools">
     <div class="registry-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path></svg><input id="registrySearch" type="search" placeholder="Pesquisar nome, matrícula, CDC, empresa ou gestor..." oninput="renderAbs()" autocomplete="off"></div>
@@ -467,7 +528,7 @@
   </div>
   <div class="card panel table-wrap registry-day-table">
     <table>
-      <thead><tr><th>Empresa</th><th>Nome do Colaborador</th><th>Matrícula</th><th>Cargo</th><th>CDC</th><th>Gestor Imediato</th><th class="registry-att-header">Dia 1<br><small>Presença</small></th><th class="registry-att-header">Dia 2<br><small>Presença</small></th><th>Ações</th></tr></thead>
+      <thead><tr><th>Colaborador e matrícula</th><th>Cargo e empresa</th><th>Gestor e CDC</th><th>Sala</th><th class="registry-att-header">Dia 1<br><small>Presença</small></th><th class="registry-att-header">Dia 2<br><small>Presença</small></th><th>Ações</th></tr></thead>
       <tbody id="absTable"></tbody>
     </table>
   </div>
@@ -484,7 +545,8 @@
   <dialog id="kitDialog"><form id="kitForm"><div class="kit-dialog-head"><h3 id="kitDialogTitle"></h3><button type="button" data-kit-action="close" aria-label="Fechar">×</button></div><div id="kitDialogBody"></div><p id="kitDialogError" role="alert"></p><div class="kit-dialog-footer"><button type="button" class="btn secondary" data-kit-action="close">Cancelar</button><button type="submit" class="btn primary" id="kitDialogSubmit">Confirmar</button></div></form></dialog>
 </section>
 <section class="view" id="relatorios">
-  <div class="page-head"><div><h2>Relatórios</h2><p>Desvios do cronograma e oportunidades de melhoria.</p></div><div class="head-actions"><span class="chip" id="toleranceChip">Tolerância ±10 min</span><button class="btn secondary" onclick="openReportReset()">↻ Resetar relatório</button><button class="btn primary" onclick="downloadReportPDF()">↓ Emitir PDF</button></div></div>
+  <div class="page-head"><div><h2>Relatórios</h2><p>Distribuição dos participantes e desempenho das agendas.</p></div><div class="head-actions"><span class="chip" id="toleranceChip">Tolerância ±10 min</span><button class="btn secondary" onclick="openReportReset()">↻ Resetar relatório</button><button class="btn primary" onclick="downloadReportPDF()">↓ PDF da agenda</button></div></div>
+  <div id="roomReportPanel" class="plan-box" hidden><div><b>Pessoas por sala</b><p>Efetivos de Anápolis · Lista completa em ordem alfabética</p></div><button class="btn primary" onclick="roomReport()">Emitir PDF de salas</button></div>
   <div class="head-actions" style="margin-bottom:16px;flex-wrap:wrap"><div class="segment" id="reportAudienceSeg"><button class="active" onclick="setReportAudience('efetivos')">Efetivos</button><button onclick="setReportAudience('aprendizes')">Aprendizes</button><button onclick="setReportAudience('estagiarios')">Estagiários</button></div><div class="segment" id="reportDaySeg"><button class="active" onclick="setReportDay(1)">Dia 1</button><button onclick="setReportDay(2)">Dia 2</button></div><div class="segment" id="reportShiftSeg" style="display:none"><button class="active" onclick="setReportShift('matutino')">Matutino</button><button onclick="setReportShift('vespertino')">Vespertino</button></div><span class="chip" id="reportPeriodLabel">Efetivos • Dia 1</span></div>
   <div class="kpis"><div class="card kpi"><small>Em atraso</small><strong id="lateCount">0</strong><span>acima da tolerância</span></div><div class="card kpi"><small>Adiantadas</small><strong id="earlyCount">0</strong><span>abaixo do previsto</span></div><div class="card kpi"><small>No esperado</small><strong id="okCount">0</strong><span>dentro da margem</span></div><div class="card kpi"><small>Saldo</small><strong id="balance">0 min</strong><span>cronograma analisado</span></div></div>
   <div class="report-grid"><div class="card panel"><div class="panel-head"><div><h3>Desvios</h3><p>Etapas fora da tolerância configurada.</p></div></div><div class="report-list" id="deviationList"></div></div><div class="card panel"><div class="panel-head"><div><h3>Pontos de oportunidade</h3><p>Sugestões automáticas a partir dos tempos.</p></div></div><div class="opps" id="oppList"></div></div></div>
@@ -558,7 +620,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="management-access.js?v=20261123-photo-fix-3"></script>
 <script src="portal-registration.js?v=20261123-acolheplus-1"></script>
-<script src="pinc-calendar.js?v=20261123-events-2"></script>
+<script src="pinc-calendar.js?v=20261227-previsao"></script>
 <script src="pinc-agenda-view.js?v=20261124-unico-1"></script>
 <script src="pinc-agenda-export.js?v=20261215-salas"></script>
 <script src="pinc-calendar-extras.js?v=20261123-5"></script>
@@ -808,7 +870,7 @@ function hydrateRooms(){
 function receiveRoomDirectory(data){
  const r=data?.agenda?._anpRoomsV1;
  if(!r||r.revision<=(roomDirectory?.revision||0))return false;
- roomDirectory=structuredClone(r);registryRoom=null;hydrateRooms();return true
+ roomDirectory=structuredClone(r);registryRoom=null;hydrateRooms();showRoomForecast();return true
 }
 function roomSnapshot(data){
  if(sharedWrite||roomSaving){roomListenerPending=data;return}
@@ -870,7 +932,20 @@ async function connectSharedCore(){
     sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');
     const deviceRows=resetRoomRows(structuredClone(S.participants||[]));
     // Load the central participant list before any unrelated queries.
-    const cloud=await initializeRoomDirectory();receiveRoomDirectory(cloud);if(!Array.isArray(cloud.participants))S.participants=deviceRows;
+    let cloud;
+    try{cloud=await initializeRoomDirectory()}
+    catch(error){
+      if(error?.code!=='permission-denied')throw error;
+      await auth.currentUser.getIdToken(true);
+      // A falha da configuração de salas não deve impedir a leitura do cadastro autorizado.
+      const fresh=await sharedRef.get({source:'server'});
+      cloud=fresh.exists?fresh.data():{};
+      if(!cloud.agenda?._anpRoomsV1){
+        try{cloud=await initializeRoomDirectory()}
+        catch(retry){if(retry?.code!=='permission-denied'||!Array.isArray(cloud.participants))throw retry;console.warn('PINC salas sem permissão de gravação',retry.code)}
+      }
+    }
+    receiveRoomDirectory(cloud);if(!Array.isArray(cloud.participants))S.participants=deviceRows;
     if(Array.isArray(cloud?.participants)){
       rememberUnsyncedRegistry(deviceRows,cloud.participants);
       applySharedCore(cloud);
@@ -893,7 +968,7 @@ async function connectSharedCore(){
     // Neither access, reset nor agenda queries can block registry hydration.
     Promise.allSettled([initManagementResets(),syncAccessSnapshotOnInit(),loadLocationAgendaFromCloud(S.currentLocation)]).then(()=>{snapshotCurrentLocationState();lastAgendaRealtimeSignature='';scheduleAgendaRealtime();renderAgenda();renderReports();renderAbs();renderWelcome()});
     return true;
-  }catch(e){console.error('PINC shared init',e);sharedReady=false;roomOffline=true;renderSalas();registrySyncLabel('Base online indisponível • '+(e.code||'erro de conexão'));return false}
+  }catch(e){console.error('PINC shared init',e);sharedReady=false;roomOffline=true;renderSalas();registrySyncLabel(e.code==='permission-denied'?'Acesso negado pelo Firebase. Sincronização indisponível.': 'Base online indisponível • '+(e.code||'erro de conexão'));return false}
 }
 function scheduleSharedSync(){
   if(!sharedReady||!sharedRef||sharedSignature()===lastSharedSignature)return;
@@ -1011,12 +1086,13 @@ function validSeats(n){return Number.isSafeInteger(n)&&n>0}
 function renderSalas(){hydrateRooms();
  const host=g('salas');if(!host||!host.classList.contains('active'))return;
  if(participantLocationKey(S.currentLocation)!=='anapolis'){host.innerHTML='<div class="card">O cadastro de salas está disponível para Efetivos de Anápolis.</div>';return}
+ if(sharedReady&&!roomDirectory){host.innerHTML='<div class="card plan-box">A base de salas não pôde ser inicializada. Confira a permissão de gravação no Firebase.</div>';return}
  if(!roomDirectory||!sharedReady){host.innerHTML='<div class="card">'+(roomOffline?'Sem conexão com a base de salas. <button class="btn secondary" onclick="initSharedCloud()">Reconectar</button>':'Buscando salas na base online…')+'</div>';return}
  const r=S.agenda.rooms||{},ids=catalog(r),active=roomIds(r),people=sortedRooms(),total=active.reduce((sum,k)=>sum+(Number(r['cap'+k])||0),0);
  const pending=people.filter(p=>!active.includes(p.room)).length;
  host.innerHTML=`<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2><small>${roomOffline?'Sem conexão · Últimos dados recebidos':'Cadastro online · Atualização automática'}</small></div><button class="btn primary" onclick="editRoom()">＋ Cadastrar sala</button></div>
- <div class="sr-stats">${[['Salas ativas',active.length],['Vagas',total],['Participantes',people.length],['Sem sala',pending]].map(([label,n])=>`<div><small>${label}</small><b>${n}</b></div>`).join('')}</div>
- <div class="sr-head"><p>Distribuição em ordem alfabética, seguindo a ordem dos grupos nos dois dias.</p>${active.length?'<div><button class="btn secondary" onclick="redistribute()">Distribuir A–Z</button> <button class="btn secondary" onclick="roomReport()">Relatório de salas · PDF</button></div>':''}</div>
+ ${plannedRoomBanner()}<div class="sr-stats">${[['Salas ativas',active.length],['Vagas',total],['Participantes',people.length],['Sem sala',pending]].map(([label,n])=>`<div><small>${label}</small><b>${n}</b></div>`).join('')}</div>
+ <div class="sr-head"><p>Distribuição em ordem alfabética, seguindo a ordem dos grupos nos dois dias.</p>${active.length?'<div><button class="btn secondary" onclick="redistribute()">Distribuir A–Z</button></div>':''}</div>
  <div class="sr-list">${ids.map(k=>{
  const on=active.includes(k),info=r.details?.[k]||{},used=on?people.filter(p=>p.room===k).length:0,cap=Number(r['cap'+k])||0;
  return `<article><div class="sr-head"><small>GRUPO ${k}</small><span class="${on?'sr-on':''}">${on?'Ativa':'Inativa'}</span></div><h3>${esc(r[k])}</h3>
@@ -1141,7 +1217,7 @@ function roomReport(){
 }
 function roomSelect(p){
  if(!roomsEnabled()||!roomEffective(p)||!S.participants.includes(p))return '';
- return `<br><select aria-label="Sala de ${esc(p.name)}" style="max-width:190px;padding:5px" onchange="roomAssign(${S.participants.indexOf(p)},this.value)">${['',...roomIds()].map(k=>`<option value="${k}" ${(p.room||'')===k?'selected':''}>${k?esc(S.agenda.rooms[k]):'Sem sala'}</option>`).join('')}</select>`
+ return `<select class="sr-pick" aria-label="Sala de ${esc(p.name)}"  onchange="roomAssign(${S.participants.indexOf(p)},this.value)">${['',...roomIds()].map(k=>`<option value="${k}" ${(p.room||'')===k?'selected':''}>${k?esc(S.agenda.rooms[k]):'Sem sala'}</option>`).join('')}</select>`
 }
 function roomAlerts(){
  const a=S.agenda.efetivos,issues=[],day=S.day;
@@ -1156,17 +1232,20 @@ function roomAlerts(){
 function roomBar(id){
  const host=g(id);if(!host)return;
  let bar=g('rooms-'+id);
- if(!bar){bar=document.createElement('div');bar.id='rooms-'+id;host.prepend(bar)}
+ if(!bar){bar=document.createElement('div');bar.id='rooms-'+id;if(id==='registros')g('registrySearch').closest('.registry-tools').before(bar);else if(id==='relatorios')g('roomReportPanel').after(bar);else host.prepend(bar)}
  bar.hidden=true;
  if(participantLocationKey(S.currentLocation)!=='anapolis'||(id==='agenda'&&S.audience!=='efetivos')||!roomsEnabled())return;
  
  let body='';
  if(roomsEnabled()){
  const rows=participantsHere().filter(roomEffective),pending=rows.filter(p=>!p.room).length;
+ if(id==='registros'){
+ bar.innerHTML='<label>Filtrar por sala <select onchange="registryRoom=this.value===\'pending\'?0:this.value||null;renderAbs()"><option value="">Todas as salas</option>'+roomIds().map(k=>'<option value="'+k+'" '+(registryRoom===k?'selected':'')+'>'+esc(S.agenda.rooms[k])+' · '+rows.filter(p=>p.room===k).length+'/'+Number(S.agenda.rooms['cap'+k])+'</option>').join('')+'<option value="pending" '+(registryRoom===0?'selected':'')+'>Sem sala · '+pending+'</option></select></label>';bar.hidden=false;return
+ }
  body='<strong>Efetivos</strong>'+roomIds().map(k=>`<button class="btn ${(id==='registros'?registryRoom:(chosenRoom()))===k?'primary':'secondary'}" onclick="${id==='registros'?'registryRoom':'anpRoom'}='${k}';refreshRooms()">${esc(S.agenda.rooms[k])} · ${rows.filter(p=>p.room===k).length}/${Number(S.agenda.rooms['cap'+k])||'—'}</button>`).join('')+
  (pending?'<span>'+pending+' sem sala</span>':'');
- if(id==='registros')body+='<button class="btn secondary" onclick="registryRoom=null;renderAbs()">Todos</button><button class="btn secondary" onclick="registryRoom=0;renderAbs()">Sem sala</button>';
- if(id==='registros'||id==='agenda')body+='<button class="btn secondary" onclick="roomReport()">Relatório de salas · PDF</button>';
+
+ 
  if(id==='agenda')body+=roomAlerts()
  }
  bar.innerHTML='<div style="display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0;font-size:14px">'+body+'</div>';bar.hidden=false
@@ -1291,13 +1370,13 @@ function renderAbs(){renderSalas();roomBar('registros');roomBar('agenda');
   const tb=g('absTable');
   if(tb)tb.innerHTML=rows.length?rows.map(p=>{
     const i=S.participants.indexOf(p),day2Eligible=participantDay2Applies(p);
-    return '<tr>'+participantCells(p)+
+    return `<tr><td><strong>${esc(p.name)}</strong><small>Matrícula ${esc(p.matricula)}</small></td><td>${esc(p.role)}<small>${esc(p.company)}</small></td><td>${esc(p.manager)}<small>CDC ${esc(p.cdc)}</small></td><td>${roomSelect(p)||'—'}</td>`+
       '<td>'+attendanceButtons(i,1,attendanceValue(p,1))+'</td>'+
       '<td>'+(day2Eligible?attendanceButtons(i,2,attendanceValue(p,2)):
         '<span class="att-na">Não se aplica</span>')+'</td>'+
       '<td><button class="registry-delete" type="button" title="Excluir colaborador" aria-label="Excluir colaborador" onclick="deleteParticipant('+i+')">'+
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5m4-5v5"/></svg></button></td></tr>';
-  }).join(''):'<tr><td colspan="9" style="text-align:center;color:#8590a2;padding:30px">'+
+  }).join(''):'<tr><td colspan="7" style="text-align:center;color:#8590a2;padding:30px">'+
     (allRows.length?'Nenhum colaborador encontrado para o dia e filtros selecionados.':'Nenhum colaborador cadastrado nesta localidade.')+'</td></tr>';
   const eligibleDay2=allRows.filter(participantDay2Applies);
   const day1Present=allRows.filter(p=>attendanceValue(p,1)==='present').length;
@@ -1399,10 +1478,7 @@ function attendanceValue(p,day){
 }
 function attendanceLabel(v){return v==='present'?'Presente':v==='absent'?'Ausente':'Pendente'}
 function attendanceButtons(idx,day,value){
-  return '<div class="attendance-controls" role="group" aria-label="Presença no Dia '+day+'">'+
-    '<button type="button" class="att-btn pending '+(value==null?'active':'')+'" aria-pressed="'+(value==null)+'" onclick="setAttendance('+idx+','+day+',null)">Pendente</button>'+
-    '<button type="button" class="att-btn present '+(value==='present'?'active':'')+'" aria-pressed="'+(value==='present')+'" onclick="setAttendance('+idx+','+day+',\'present\')">Presente</button>'+
-    '<button type="button" class="att-btn absent '+(value==='absent'?'active':'')+'" aria-pressed="'+(value==='absent')+'" onclick="setAttendance('+idx+','+day+',\'absent\')">Ausente</button></div>';
+ return `<select class="day-pick ${value||'pending'}" aria-label="Presença no dia ${day} de ${esc(S.participants[idx].name)}" onchange="setAttendance(${idx},${day},this.value||null)">${[['','Pendente'],['present','Presente'],['absent','Ausente']].map(([v,t])=>`<option value="${v}" ${(value||'')===v?'selected':''}>${t}</option>`).join('')}</select>`
 }
 function renderAttendance(){renderAbs()}
 function setAttendance(idx,day,value){
@@ -1511,7 +1587,7 @@ async function confirmPeriodReset(){
 }
 
 function reportData(){const t=Math.max(0,+S.settings?.tolerance||10);const context=reportContext();const rows=(S.reports||[]).filter(r=>window.PINC_RESET.reportMatches(r,context.location,context.audience,context.period)).filter(r=>Number.isFinite(+r.planned)&&Number.isFinite(+r.actual)&&+r.actual>=0).map(r=>({...r,planned:+r.planned||0,actual:+r.actual||0}));const late=rows.filter(r=>r.actual-r.planned>t),early=rows.filter(r=>r.planned-r.actual>t),ok=rows.filter(r=>Math.abs(r.actual-r.planned)<=t),bal=rows.reduce((sum,r)=>sum+(r.actual-r.planned),0);const opp=[];if(late.length)opp.push('Revisar a duração das etapas com atraso recorrente.');if(early.length)opp.push('Redistribuir o tempo ganho para etapas mais críticas.');if(rows.length)opp.push('Comparar os desvios por edição para identificar padrões recorrentes.');if(!rows.length)opp.push('O relatório será preenchido conforme as etapas forem finalizadas ou tiverem horário real registrado.');return{t,rows,late,early,ok,bal,opp}}
-function renderReports(){roomBar('relatorios');applyManagementResets();renderReportControls();const d=reportData();lateCount.textContent=d.late.length;earlyCount.textContent=d.early.length;okCount.textContent=d.ok.length;balance.textContent=(d.bal>0?'+':'')+d.bal+' min';toleranceChip.textContent=`Tolerância ±${d.t} min`;let dev=[...d.late.map(x=>[x,'red','+'+(x.actual-x.planned)+' min']),...d.early.map(x=>[x,'green','-'+(x.planned-x.actual)+' min'])];deviationList.innerHTML=dev.length?dev.map(v=>`<div class="report-row"><div><strong>${esc(v[0].stage)}</strong><span>Previsto ${v[0].planned} min • realizado ${v[0].actual} min</span></div><span class="status ${v[1]}">${v[2]}</span></div>`).join(''):'<div class="hint">Nenhum desvio relevante.</div>';oppList.innerHTML=d.opp.map(x=>`<div class="opp">${x}</div>`).join('')}
+function renderReports(){g('roomReportPanel').hidden=participantLocationKey(S.currentLocation)!=='anapolis';g('roomReportPanel').querySelector('button').disabled=!roomsEnabled();g('roomReportPanel').querySelector('p').textContent=roomsEnabled()?'Efetivos de Anápolis · Lista completa em ordem alfabética':roomDirectory?'Ative uma sala para emitir o relatório.':'Aguardando a base de salas.';roomBar('relatorios');applyManagementResets();renderReportControls();const d=reportData();lateCount.textContent=d.late.length;earlyCount.textContent=d.early.length;okCount.textContent=d.ok.length;balance.textContent=(d.bal>0?'+':'')+d.bal+' min';toleranceChip.textContent=`Tolerância ±${d.t} min`;let dev=[...d.late.map(x=>[x,'red','+'+(x.actual-x.planned)+' min']),...d.early.map(x=>[x,'green','-'+(x.planned-x.actual)+' min'])];deviationList.innerHTML=dev.length?dev.map(v=>`<div class="report-row"><div><strong>${esc(v[0].stage)}</strong><span>Previsto ${v[0].planned} min • realizado ${v[0].actual} min</span></div><span class="status ${v[1]}">${v[2]}</span></div>`).join(''):'<div class="hint">Nenhum desvio relevante.</div>';oppList.innerHTML=d.opp.map(x=>`<div class="opp">${x}</div>`).join('')}
 function downloadReportPDF(){
   const d=reportData();
   const deviationRows=[...d.late.map(x=>`<tr><td>${esc(x.stage)}</td><td>${x.planned} min</td><td>${x.actual} min</td><td class="bad">+${x.actual-x.planned} min</td><td><span class="pill bad-bg">Atraso</span></td></tr>`),...d.early.map(x=>`<tr><td>${esc(x.stage)}</td><td>${x.planned} min</td><td>${x.actual} min</td><td class="good">-${x.planned-x.actual} min</td><td><span class="pill good-bg">Adiantada</span></td></tr>`)].join('');
@@ -1871,7 +1947,7 @@ function pincPrepareSelectedDate(){
   pincDaysEditing=null;
   if(g('pincDayFrom'))g('pincDayFrom').value=pincSelectedDate;
   if(g('pincDayUntil'))g('pincDayUntil').value=pincSelectedDate;
-  if(g('pincDayAudience'))g('pincDayAudience').value='';
+  g('pincExpected').value='';if(g('pincDayAudience'))g('pincDayAudience').value='';
   renderPincDays();
   g('pincCalendarEditor')?.scrollIntoView?.({behavior:'smooth',block:'start'});
   g('pincDayAudience')?.focus?.();
@@ -1919,7 +1995,7 @@ function renderPincMonth(){
         const caption=window.PINC_DATES.audienceLabel(x.audience);
         const action=calendarPermission()?'<button type="button" class="btn secondary" onclick="editPincEvent(\''+key+'\')">'+(x.legacy?'Definir público':'Editar PINC')+'</button>':'';
         return '<div class="pinc-month-detail-event"><strong>'+esc(caption)+'</strong>'+
-          '<span>'+pincPeriodLabel(x)+' · '+pincDuration(x)+' dia(s)</span>'+action+'</div>';
+          '<span>'+pincPeriodLabel(x)+' · '+pincDuration(x)+' dia(s)</span>'+plannedSummary(x)+action+'</div>';
       }).join(''):'<div class="pinc-month-empty">Nenhuma integração está programada para a data selecionada.</div>';
   }
   if(g('pincMonthNewButton')){g('pincMonthNewButton').style.display=calendarPermission()?'':'none';g('pincMonthNewButton').disabled=!pincDaysLoaded}
@@ -1950,7 +2026,7 @@ function renderPincDays(){
   }
   if(g('pincDaysCancelEdit'))g('pincDaysCancelEdit').style.display=pincDaysEditing?'':'none';
   if(g('pincCalendarFormTitle'))g('pincCalendarFormTitle').textContent=pincDaysEditing?'Editar PINC':'Cadastrar PINC';
-  for(const field of ['pincDayFrom','pincDayUntil','pincDayAudience'])if(g(field))g(field).disabled=!canEdit||pincDaysMutating;
+  showRoomForecast();for(const field of ['pincDayFrom','pincDayUntil','pincDayAudience','pincExpected'])if(g(field))g(field).disabled=!canEdit||pincDaysMutating;
   const from=g('pincDayFrom')?.value||'',until=g('pincDayUntil')?.value||from;
   if(g('pincDaysPreview')){
     let description='Selecione o público e o período do PINC.';
@@ -1980,7 +2056,7 @@ function renderPincDays(){
         '<button class="btn secondary" type="button" onclick="editPincEvent(\''+id+'\')">'+(x.legacy?'Definir público':'Editar')+'</button>'+
         '<button class="btn danger" type="button" onclick="askRemovePincDay(\''+id+'\')">Remover</button>':'—';
       return '<tr><td><span class="pinc-cal-period">'+pincPeriodLabel(x)+'</span><span class="pinc-cal-sub">'+esc(x.location)+'</span></td>'+
-        '<td><span class="pinc-cal-type '+kind+'">'+esc(name)+'</span></td>'+
+        '<td><span class="pinc-cal-type '+kind+'">'+esc(name)+'</span>'+(x.expected?'<span class="pinc-cal-sub">'+x.expected+' pessoas</span>':'')+'</td>'+
         '<td>'+days+' dia'+(days===1?'':'s')+'</td>'+
         '<td><span class="pinc-cal-status '+when+'">'+status+'</span></td>'+
         '<td><div class="pinc-cal-actions">'+actions+'</div></td></tr>';
@@ -1994,7 +2070,7 @@ function syncPincDayRange(){
 }
 function cancelEditPincEvent(){
   pincDaysEditing=null;
-  if(g('pincDayAudience'))g('pincDayAudience').value='';
+  g('pincExpected').value='';if(g('pincDayAudience'))g('pincDayAudience').value='';
   if(g('pincDayFrom'))g('pincDayFrom').value=window.PINC_DATES.today();
   if(g('pincDayUntil'))g('pincDayUntil').value=window.PINC_DATES.today();
   renderPincDays();
@@ -2003,7 +2079,7 @@ function editPincEvent(encoded){
   if(!calendarPermission())return;
   const id=decodeURIComponent(encoded),event=pincDaysEntries.find(x=>x.id===id&&x.location===S.currentLocation);
   if(!event)return toast('PINC não encontrado. Atualize o calendário.');
-  pincDaysEditing=id;
+  pincDaysEditing=id;g('pincExpected').value=event.expected||'';
   if(g('pincDayFrom'))g('pincDayFrom').value=event.start;
   if(g('pincDayUntil'))g('pincDayUntil').value=event.end;
   if(g('pincDayAudience'))g('pincDayAudience').value=event.audience||'';
@@ -2031,7 +2107,7 @@ async function initPincDays(){
     await refreshPincDays();
     if(pincDaysWatch)return;
     pincDaysWatch=await window.PINC_DATES.watch(rows=>{
-      pincDaysEntries=rows;pincDaysLoaded=true;renderPincDays();
+      pincDaysEntries=rows;pincDaysLoaded=true;renderPincDays();renderSalas();
       if(g('pincDaysSyncStatus'))g('pincDaysSyncStatus').textContent='Calendário sincronizado com o PINC.';
     },error=>{
       pincDaysLoaded=false;renderPincDays();
@@ -2040,6 +2116,40 @@ async function initPincDays(){
     });
   }catch(e){console.warn('PINC calendário indisponível',e)}
 }
+var planningEventId;
+function roomPlan(n,r){
+ const ids=roomIds(r||{}),caps=ids.map(k=>Number(r['cap'+k])).filter(validSeats).sort((a,b)=>b-a);
+ if(!r)return {message:'Capacidade ainda não verificada. Consulte a conexão na aba Salas.',missing:null};
+ if(!caps.length)return {message:'Cadastre ou ative salas para acomodar '+n+' pessoas.',missing:n};
+ let available=0,count=0;
+ for(const cap of caps){available+=cap;count++;if(available>=n)break}
+ const missing=Math.max(0,n-available);
+ if(missing)return {message:'Divisão necessária. '+(missing===1?'Falta 1 vaga':'Faltam '+missing+' vagas')+' para a turma. Cadastre ou ative mais salas.',missing};
+ if(count>1)return {message:'Divisão necessária em pelo menos '+count+' salas. Confira as agendas de cada grupo.',count,missing:0};
+ const fit=ids.find(k=>Number(r['cap'+k])>=n);return {message:'A turma cabe em '+r[fit]+' ('+r['cap'+fit]+' vagas).'+(ids.length>1?' Confira os grupos ativos antes de distribuir.':''),count,missing:0}
+}
+function needsRooms(audience,loc){return audience==='efetivos'&&participantLocationKey(loc)==='anapolis'}
+function showRoomForecast(){
+ const field=g('pincExpected'),note=g('pincForecast');if(!field||!note)return;
+ const check=needsRooms(g('pincDayAudience').value,S.currentLocation);
+ field.required=check;
+ g('pincExpectedLabel').textContent=check?'Participantes previstos *':'Participantes previstos';
+ note.hidden=!check||!validSeats(Number(field.value));
+ if(!note.hidden)note.textContent=roomPlan(Number(field.value),roomDirectory).message
+}
+function planRoomsFor(id){
+ planningEventId=id;closeModal();document.querySelector('.nav [data-view="salas"]').click()
+}
+function plannedRoomBanner(){
+ const event=pincDaysEntries.find(x=>x.id===planningEventId&&x.location===S.currentLocation);
+ if(!event?.expected||!needsRooms(event.audience,event.location))return '';
+ return `<div class="plan-box"><b>Efetivos · ${pincPeriodLabel(event)} · ${event.expected} pessoas</b><p>${esc(roomPlan(event.expected,roomDirectory).message)}</p><small>As salas ativas atendem à lista atual de Anápolis. Alterar a ativação atualiza a distribuição dessa lista.</small></div>`
+}
+function plannedSummary(x){
+ if(!x.expected)return '';
+ const info=needsRooms(x.audience,x.location)?roomPlan(x.expected,roomDirectory):null;
+ return '<span class="pinc-cal-sub">'+x.expected+' participantes previstos</span>'+(info?'<span class="pinc-cal-sub">'+esc(info.message)+'</span><button type="button" class="btn secondary" onclick="planRoomsFor(decodeURIComponent(\''+encodeURIComponent(x.id).replace(/'/g,'%27')+'\'))">Planejar salas</button>':'')
+}
 async function registerPincDays(){
   if(!calendarPermission())return toast('Apenas Master e Hub podem cadastrar PINCs.');
   if(pincDaysMutating)return;
@@ -2047,12 +2157,20 @@ async function registerPincDays(){
   const audience=g('pincDayAudience')?.value||'',id=pincDaysEditing;
   if(!audience)return toast('Selecione o tipo de PINC: Efetivos, Aprendizes ou Estagiários.');
   if(!start||!end)return toast('Informe a data inicial e a final.');
+  const expected=Number(g('pincExpected').value)||null,check=needsRooms(audience,location);
+  if((check||g('pincExpected').value)&&!validSeats(expected)){g('pincExpected').focus();return toast('Informe a quantidade prevista de pessoas em número inteiro.')}
   pincDaysMutating=true;renderPincDays();
   try{
-    const result=await window.PINC_DATES.saveEvent({id,location,start,end,audience});
+    const result=await window.PINC_DATES.saveEvent({id,location,start,end,audience,expected});
     await refreshPincDays();cancelEditPincEvent();
     const title=id?'PINC atualizado':'PINC cadastrado';
     const period=start===end?window.PINC_DATES.label(start):window.PINC_DATES.label(start)+' a '+window.PINC_DATES.label(end);
+    if(check){
+      planningEventId=result.eventId;
+      const plan=roomPlan(expected,roomDirectory);
+      openDialog(title,'<p>'+esc(period)+' · '+expected+' participantes previstos</p><div class="plan-box">'+esc(plan.message)+'</div><p>O planejamento de salas usa a lista atual de Anápolis. As agendas de cada grupo podem ser editadas na aba Agenda.</p>',
+       '<button class="btn secondary" onclick="closeModal()">Fechar</button><button class="btn primary" onclick="planRoomsFor(planningEventId)">'+(plan.missing?'Cadastrar ou ativar salas':'Conferir salas')+'</button>');return
+    }
     successDialog(title,window.PINC_DATES.audienceLabel(audience)+' · '+period+' · '+result.count+' dia(s).');
   }catch(e){toast(e?.message||'Não foi possível salvar o PINC.')}
   finally{pincDaysMutating=false;renderPincDays()}

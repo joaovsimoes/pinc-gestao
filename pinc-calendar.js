@@ -54,7 +54,7 @@
         if(record.active===false){events.delete(id);continue}
         if(record.active!==true||!parseDay(record.start)||!parseDay(record.end)||!AUDIENCES[record.audience])continue;
         try{range(record.start,record.end)}catch(e){continue}
-        events.set(id,{id,location,start:record.start,end:record.end,audience:record.audience,legacy:false});
+        events.set(id,{id,location,start:record.start,end:record.end,audience:record.audience,expected:Number.isSafeInteger(record.expected)&&record.expected>0?record.expected:null,legacy:false});
       }
     }
     // Os registros antigos não possuem ID de evento; períodos contíguos da mesma unidade
@@ -117,6 +117,8 @@
   async function saveEvent(input){
     const location=String(input?.location||'').trim(),start=String(input?.start||''),end=String(input?.end||start);
     const audience=String(input?.audience||'').trim();
+    const expected=Number(input.expected)||null;
+    if(expected!==null&&(!Number.isSafeInteger(expected)||expected<1))throw new Error("Quantidade inválida.");
     const dates=range(start,end);
     if(!location||!AUDIENCES[audience])throw new Error('Informe a localidade e selecione Efetivos, Aprendizes ou Estagiários.');
     const {db,uid}=await connect();
@@ -129,7 +131,7 @@
       throw new Error('Já existe um PINC desse público nas mesmas datas e localidade.');
     const batch=db.batch(),now=Date.now(),idRef=db.collection('pincLocks').doc();
     const eventId=original&&!original.legacy?original.id:idRef.id;
-    batch.set(idRef,{type:EVENT,ownerUid:uid,eventId,location,start,end,audience,active:true,
+    batch.set(idRef,{type:EVENT,ownerUid:uid,eventId,location,start,end,audience,expected,active:true,
       updatedAtMillis:now,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
     if(original?.legacy){
       for(const [i,date] of original.dates.entries()){
