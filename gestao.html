@@ -550,7 +550,7 @@
 </div></main></div>
 <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle">Modal</h3><button type="button" class="icon-btn" aria-label="Fechar janela" onclick="closeModal()">×</button></div><div id="modalBody"></div><div class="modal-actions" id="modalActions"></div></div></div>
 <div class="toast" id="toast"></div>
-<script src="pinc-agenda.js?v=20261227-salas"></script>
+<script src="pinc-agenda.js?v=20261227-salas-sync"></script>
 <script src="pinc-reset.js?v=20261227-salas"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -594,7 +594,7 @@ function applyLocationAgendaPolicy(){
  if(!['efetivos','aprendizes','estagiarios'].includes(S.audience))S.audience='efetivos';
  if(!['matutino','vespertino'].includes(S.apprenticeShift))S.apprenticeShift='matutino';
  if(gyn){if(S.audience==='estagiarios')S.audience='efetivos';S.day=1}
- S.agenda ||= emptyAgenda();S.live ||= emptyLive();
+ S.agenda ||= emptyAgenda();S.live ||= emptyLive();hydrateRooms();
  S.agenda.aprendizes ||= structuredClone(DEFAULT.agenda.aprendizes);
  S.live.aprendizes ||= structuredClone(DEFAULT.live.aprendizes);
  for(const shift of ['matutino','vespertino']){
@@ -627,7 +627,7 @@ function applyLocationAgendaPolicy(){
  const subtitle=document.querySelector('#agenda .page-head p');
  if(subtitle)subtitle.textContent=gyn?'Programação de Efetivos (Dia 1) e Aprendizes (Matutino e Vespertino).':'Programação de Efetivos, Aprendizes e Estagiários.';
 }
-async function loadLocationAgendaFromCloud(loc){if(!sharedDb)return false;try{const snap=await sharedDb.collection('pincLocks').where('location','==',loc).get(),feeds=snap.docs.map(d=>d.data()).filter(d=>d.type==='agendaFeed'&&d.status==='published').sort((a,b)=>Number(b.updatedAtMillis||0)-Number(a.updatedAtMillis||0));if(!feeds.length)return false;const latest=feeds[0];if(latest.agenda){S.agenda=unpackAgendaPayload(latest.agenda)||emptyAgenda();ensureLocationStores();S.agendasByLocation[loc]=structuredClone(S.agenda);if(Array.isArray(latest.reports)){const other=(S.reports||[]).filter(r=>r.location!==loc);S.reports=[...other,...latest.reports.filter(r=>!r.location||r.location===loc)]}applyLocationAgendaPolicy();saveLocalSharedSnapshot();return true}return false}catch(e){console.warn('Agenda da localidade indisponível',e);return false}}
+async function loadLocationAgendaFromCloud(loc){if(!sharedDb)return false;try{const snap=await sharedDb.collection('pincLocks').where('location','==',loc).get(),feeds=snap.docs.map(d=>d.data()).filter(d=>d.type==='agendaFeed'&&d.status==='published').sort((a,b)=>(b.updatedAt?.toMillis?.()||Number(b.updatedAtMillis||0))-(a.updatedAt?.toMillis?.()||Number(a.updatedAtMillis||0)));if(!feeds.length)return false;const latest=feeds[0];if(latest.agenda&&loc===S.currentLocation){S.agenda=unpackAgendaPayload(latest.agenda)||emptyAgenda();ensureLocationStores();S.agendasByLocation[loc]=structuredClone(S.agenda);if(Array.isArray(latest.reports)){const other=(S.reports||[]).filter(r=>r.location!==loc);S.reports=[...other,...latest.reports.filter(r=>!r.location||r.location===loc)]}applyLocationAgendaPolicy();saveLocalSharedSnapshot();return true}return false}catch(e){console.warn('Agenda da localidade indisponível',e);return false}}
 loadLocationState(S.currentLocation);
 
 
@@ -777,6 +777,74 @@ async function confirmRegistryRecovery(){
   registryImportBusy=true;
   try{S.participants.push(...structuredClone(rows));syncAbsents();persist();closeModal();renderAbs();if(await flushSharedSync()&&await verifyRegistryRowsOnline(rows))successDialog('Registros sincronizados','Os '+rows.length+' registros recuperados foram confirmados na base online. Acesse o mesmo PINC em outro dispositivo.');else toast('A gravação ainda não foi confirmada na nuvem. Use Atualizar colaboradores para tentar novamente.')}finally{registryImportBusy=false;updateRegistryRecoveryButton()}
 }
+var roomDirectory,roomSaving,roomListenerPending,roomOffline;
+function resetRoomRows(rows){
+ return rows.map(p=>{
+   if(participantLocationKey(p.location)!=='anapolis'||!roomEffective(p))return p;
+   const {room,roomManual,...rest}=p;return rest
+ })
+}
+async function initializeRoomDirectory(){
+ return sharedDb.runTransaction(async tx=>{
+  const snap=await tx.get(sharedRef),data=snap.exists?snap.data():{};
+  if(data.agenda?._anpRoomsV1)return data;
+  const initial={revision:1,enabled:false,active:[],details:{}};
+  const update={agenda:{_anpRoomsV1:initial}};
+  for(const key of ['participants','absents'])if(Array.isArray(data[key]))update[key]=resetRoomRows(data[key]);
+  tx.set(sharedRef,update,{mergeFields:['agenda._anpRoomsV1',...['participants','absents'].filter(k=>Array.isArray(update[k]))]});
+  return {...data,...update,agenda:{...data.agenda,...update.agenda}}
+ })
+}
+function hydrateRooms(){
+ if(!roomDirectory)return;
+ const fill=a=>{
+   if(!a)return;
+   a.rooms=structuredClone(roomDirectory);a.efetivos||={};
+   for(const k of roomDirectory.active)for(const day of ['1','2'])a.efetivos[(k==='A'?'':k)+day]||=[]
+ };
+ for(const [loc,a] of Object.entries(S.agendasByLocation||{}))if(participantLocationKey(loc)==='anapolis')fill(a);
+ if(participantLocationKey(S.currentLocation)==='anapolis')fill(S.agenda)
+}
+function receiveRoomDirectory(data){
+ const r=data?.agenda?._anpRoomsV1;
+ if(!r||r.revision<=(roomDirectory?.revision||0))return false;
+ roomDirectory=structuredClone(r);registryRoom=null;hydrateRooms();return true
+}
+function roomSnapshot(data){
+ if(sharedWrite||roomSaving){roomListenerPending=data;return}
+ const changed=receiveRoomDirectory(data);
+ if(!sameRegistryValue(sharedBaseline?.participants,data.participants)||!sameRegistryValue(sharedBaseline?.locations,data.locations)||!sameRegistryValue(sharedBaseline?.reports,data.reports)||!sameRegistryValue(sharedBaseline?.absents,data.absents))applyOnlineRegistrySnapshot(data);
+ if(changed){hydrateRooms();saveLocalSharedSnapshot();refreshRooms()}
+}
+async function drainRoomListener(){
+ if(!roomListenerPending||sharedWrite||roomSaving)return;
+ roomListenerPending=null;
+ try{const snap=await sharedRef.get({source:'server'});if(snap.exists)roomSnapshot(snap.data())}catch(e){roomOffline=true;renderSalas()}
+}
+async function commitRoomDirectory(r,change){
+ if(roomSaving||!sharedReady||!roomDirectory)throw Error('Aguarde a conexão com a base online.');
+ const base=r.revision,loc=S.currentLocation;
+ roomSaving=true;
+ try{
+  if(!await flushSharedSync())throw Error('Sincronize os registros antes de salvar.');
+  if(S.currentLocation!==loc||roomDirectory.revision!==base)throw Error('O cadastro mudou. Reabra a sala.');
+  const result=await sharedDb.runTransaction(async tx=>{
+    const snap=await tx.get(sharedRef),data=snap.data()||{};
+    if(data.agenda?._anpRoomsV1?.revision!==base)throw Error('As salas foram alteradas em outro dispositivo. Reabra o cadastro.');
+    const directory={...r,revision:base+1},patch={agenda:{_anpRoomsV1:directory}};
+    const fields=['agenda._anpRoomsV1'];
+    if(change&&Array.isArray(data.participants)){
+      const people=data.participants.filter(p=>participantLocationKey(p.location)==='anapolis'&&roomEffective(p));
+      distributeRows(people,directory,false);
+      patch.participants=data.participants;fields.push('participants')
+    }
+    tx.set(sharedRef,patch,{mergeFields:fields});
+    return {...data,agenda:{...data.agenda,...patch.agenda}}
+  });
+  roomSaving=false;roomSnapshot(result);return true
+ }finally{roomSaving=false;drainRoomListener()}
+}
+
 function applyOnlineRegistrySnapshot(data){
   if(!data||!Array.isArray(data.participants)||sharedWrite)return;
   if(!sharedBaseline||sharedSignature()===lastSharedSignature){applySharedCore(data);updateRegistryRecoveryButton();return}
@@ -800,9 +868,9 @@ async function connectSharedCore(){
     if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);
     const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
     sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');
-    const deviceRows=structuredClone(S.participants||[]);
+    const deviceRows=resetRoomRows(structuredClone(S.participants||[]));
     // Load the central participant list before any unrelated queries.
-    const snap=await sharedRef.get({source:'server'}),cloud=snap.exists?snap.data():null;
+    const cloud=await initializeRoomDirectory();receiveRoomDirectory(cloud);if(!Array.isArray(cloud.participants))S.participants=deviceRows;
     if(Array.isArray(cloud?.participants)){
       rememberUnsyncedRegistry(deviceRows,cloud.participants);
       applySharedCore(cloud);
@@ -811,19 +879,21 @@ async function connectSharedCore(){
       sharedBaseline={...sharedPayload(),participants:[],absents:[]};
       lastSharedSignature='';
     }
-    sharedReady=true;registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
+    sharedReady=true;roomOffline=false;renderSalas();registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
     if(!Array.isArray(cloud?.participants))scheduleSharedSync();
     if(sharedUnsub)sharedUnsub();
     sharedUnsub=sharedRef.onSnapshot({includeMetadataChanges:true},snap=>{
-      if(snap.metadata.hasPendingWrites||snap.metadata.fromCache||!snap.exists||sharedWrite)return;
+      if(snap.metadata.hasPendingWrites||!snap.exists)return;
+      if(snap.metadata.fromCache){roomOffline=true;renderSalas();return}
+      const reconnect=roomOffline;roomOffline=false;
       const data=snap.data();
-      if(!sameRegistryValue(sharedBaseline?.participants,data.participants)||!sameRegistryValue(sharedBaseline?.locations,data.locations)||!sameRegistryValue(sharedBaseline?.reports,data.reports)||!sameRegistryValue(sharedBaseline?.absents,data.absents))applyOnlineRegistrySnapshot(data);
+      roomSnapshot(data);if(reconnect)renderSalas();
       registrySyncLabel(sharedSignature()===lastSharedSignature?'Sincronizado com a base online':'Base online conectada');
-    },e=>{console.warn('PINC shared listener',e);registrySyncLabel('Conexão indisponível • '+(e.code||'erro de leitura'))});
+    },e=>{roomOffline=true;renderSalas();console.warn('PINC shared listener',e);registrySyncLabel('Conexão indisponível • '+(e.code||'erro de leitura'))});
     // Neither access, reset nor agenda queries can block registry hydration.
     Promise.allSettled([initManagementResets(),syncAccessSnapshotOnInit(),loadLocationAgendaFromCloud(S.currentLocation)]).then(()=>{snapshotCurrentLocationState();lastAgendaRealtimeSignature='';scheduleAgendaRealtime();renderAgenda();renderReports();renderAbs();renderWelcome()});
     return true;
-  }catch(e){console.error('PINC shared init',e);sharedReady=false;registrySyncLabel('Base online indisponível • '+(e.code||'erro de conexão'));return false}
+  }catch(e){console.error('PINC shared init',e);sharedReady=false;roomOffline=true;renderSalas();registrySyncLabel('Base online indisponível • '+(e.code||'erro de conexão'));return false}
 }
 function scheduleSharedSync(){
   if(!sharedReady||!sharedRef||sharedSignature()===lastSharedSignature)return;
@@ -834,13 +904,20 @@ async function flushSharedSync(){
   if(!sharedReady||!sharedRef||!sharedBaseline)return false;
   if(sharedWrite){const ok=await sharedWrite;if(!ok)return false;return flushSharedSync()}
   if(sharedSignature()===lastSharedSignature)return true;
-  const base=structuredClone(sharedBaseline),local=sharedPayload();
+  const baseRoomRevision=roomDirectory?.revision,base=structuredClone(sharedBaseline),local=sharedPayload();
   registrySyncLabel('Sincronizando...');
   sharedWrite=(async()=>{
     try{
       const merged=await sharedDb.runTransaction(async tx=>{
         const snap=await tx.get(sharedRef),remote=snap.exists?snap.data():{};
         const participants=mergeRegistryRows(base.participants,local.participants,remote.participants);
+        const directory=remote.agenda?._anpRoomsV1;
+        if(directory&&directory.revision!==baseRoomRevision){
+          const oldRows=registryMap(remote.participants);
+          for(const p of participants)if(participantLocationKey(p.location)==='anapolis'&&roomEffective(p)){
+            const old=oldRows.get(registryKey(p));p.room=old?.room||'';p.roomManual=!!old?.roomManual
+          }
+        }
         const payload={
           locations:!sameRegistryValue(base.locations,local.locations)?local.locations:(remote.locations||local.locations),
           reports:!sameRegistryValue(base.reports,local.reports)?local.reports:(remote.reports||local.reports),
@@ -861,7 +938,7 @@ async function flushSharedSync(){
       return true;
     }catch(e){console.warn('PINC shared core write',e);rememberUnsyncedRegistry(S.participants,base.participants);registrySyncLabel('Não sincronizado • Toque em Atualizar colaboradores');toast('Não foi possível gravar na base online. Os dados locais foram preservados.');return false}
   })();
-  const ok=await sharedWrite;sharedWrite=null;
+  const ok=await sharedWrite;sharedWrite=null;drainRoomListener();
   if(ok&&sharedSignature()!==lastSharedSignature)scheduleSharedSync();
   return ok;
 }
@@ -913,7 +990,7 @@ function toast(t){const e=document.getElementById('toast');e.textContent=t;e.cla
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='salas'){renderSalas();refreshRegistryOnline(false)}if(b.dataset.view==='registros'){renderAbs();refreshRegistryOnline(false)}if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome();refreshRegistryOnline(false)}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
 
 var anpRoom, registryRoom;
-function roomsEnabled(){return participantLocationKey(S.currentLocation)==='anapolis' && S.agenda?.rooms?.enabled}
+function roomsEnabled(){return !!roomDirectory&&participantLocationKey(S.currentLocation)==='anapolis' && S.agenda?.rooms?.enabled}
 function roomKey(day){return (roomsEnabled()&&chosenRoom()!=='A'?chosenRoom():'')+day}
 function roomName(){return S.agenda.rooms[chosenRoom()]}
 function roomEffective(p){return normalizeHeaderText(p.audience||'Efetivos').includes('efetiv')}
@@ -931,12 +1008,13 @@ function nextRoom(r){
  return key
 }
 function validSeats(n){return Number.isSafeInteger(n)&&n>0}
-function renderSalas(){
+function renderSalas(){hydrateRooms();
  const host=g('salas');if(!host||!host.classList.contains('active'))return;
  if(participantLocationKey(S.currentLocation)!=='anapolis'){host.innerHTML='<div class="card">O cadastro de salas está disponível para Efetivos de Anápolis.</div>';return}
+ if(!roomDirectory||!sharedReady){host.innerHTML='<div class="card">'+(roomOffline?'Sem conexão com a base de salas. <button class="btn secondary" onclick="initSharedCloud()">Reconectar</button>':'Buscando salas na base online…')+'</div>';return}
  const r=S.agenda.rooms||{},ids=catalog(r),active=roomIds(r),people=sortedRooms(),total=active.reduce((sum,k)=>sum+(Number(r['cap'+k])||0),0);
  const pending=people.filter(p=>!active.includes(p.room)).length;
- host.innerHTML=`<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2></div><button class="btn primary" onclick="editRoom()">＋ Cadastrar sala</button></div>
+ host.innerHTML=`<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2><small>${roomOffline?'Sem conexão · Últimos dados recebidos':'Cadastro online · Atualização automática'}</small></div><button class="btn primary" onclick="editRoom()">＋ Cadastrar sala</button></div>
  <div class="sr-stats">${[['Salas ativas',active.length],['Vagas',total],['Participantes',people.length],['Sem sala',pending]].map(([label,n])=>`<div><small>${label}</small><b>${n}</b></div>`).join('')}</div>
  <div class="sr-head"><p>Distribuição em ordem alfabética, seguindo a ordem dos grupos nos dois dias.</p>${active.length?'<div><button class="btn secondary" onclick="redistribute()">Distribuir A–Z</button> <button class="btn secondary" onclick="roomReport()">Relatório de salas · PDF</button></div>':''}</div>
  <div class="sr-list">${ids.map(k=>{
@@ -964,7 +1042,7 @@ function editRoom(key){
  `<button class="btn secondary" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="saveRoom('${k}',${!!key})">Salvar sala</button>`)
  window.roomEditBase={loc:S.currentLocation,snapshot:JSON.stringify(r)}
 }
-function saveRoom(k,editing){
+async function saveRoom(k,editing){
  const old=S.agenda.rooms||{},err=msg=>g('srError').textContent=msg;
  if(window.roomEditBase.loc!==S.currentLocation||window.roomEditBase.snapshot!==JSON.stringify(old)||editing!==!!old[k])return err('O cadastro mudou. Reabra a sala.');
  const val=id=>g('sr'+id).value.trim(),name=val('Name'),cap=Number(val('Cap')),on=g('srOn').checked;
@@ -975,15 +1053,11 @@ function saveRoom(k,editing){
  r.active=catalog(r).filter(id=>id===k?on:before.includes(id));r.enabled=!!r.active.length;
  const change=on!==before.includes(k)||(on&&cap!==old['cap'+k]);
  if(change&&sortedRooms().some(p=>p.welcomeDone)&&!confirm('Já há acolhimentos registrados. Deseja atualizar a distribuição das salas?'))return;
- S.agenda.rooms=r;
- for(const day of ['1','2'])S.agenda.efetivos[(k==='A'?'':k)+day]||=[];
- if(change){
- if(r.enabled)roomBalance();else for(const p of sortedRooms()){p.room='';p.roomManual=false}
- registryRoom=null;syncAbsents()
- }
- anpRoom=on?k:chosenRoom();
- if(!persist())return err('Não foi possível salvar. Confira o armazenamento do navegador.');
- closeModal();refreshRooms();toast('Sala salva.')
+ if(roomSaving)return;
+ err('Salvando na base online…');
+ try{await commitRoomDirectory(r,change)}catch(e){return err(e.code?'Não foi possível salvar online. Confira a conexão e tente novamente.':e.message)}
+ anpRoom=on?k:chosenRoom();syncAbsents();snapshotCurrentLocationState();saveLocalSharedSnapshot();scheduleAgendaRealtime();scheduleStarsFeedPublish();
+ closeModal();refreshRooms();toast('Sala salva na base online.')
 }
 function redistribute(){
  if(!confirm('Redistribuir todos em ordem alfabética? As escolhas manuais serão substituídas.'))return;
@@ -1000,9 +1074,13 @@ function roomAssign(i,k){
 }
 function roomBalance(reset=false){
  if(!roomsEnabled())return;
- const keys=roomIds(),left=Object.fromEntries(keys.map(k=>[k,Number(S.agenda.rooms['cap'+k])]));
- if(!keys.length||!keys.every(k=>validSeats(left[k])))return;
- const rows=sortedRooms();
+ distributeRows(sortedRooms(),S.agenda.rooms,reset)
+}
+function distributeRows(people,directory,reset){
+ const keys=roomIds(directory),left=Object.fromEntries(keys.map(k=>[k,Number(directory['cap'+k])]));
+ if(!keys.every(k=>validSeats(left[k])))return;
+ const cmp=new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
+ const rows=people.slice().sort((a,b)=>cmp.compare(String(a.name||'').trim(),String(b.name||'').trim())||cmp.compare(a.matricula,b.matricula));
  for(const p of rows){
  if(!reset&&p.roomManual&&left[p.room]>0){left[p.room]--;continue}
  p.roomManual=false;p.room=''
@@ -1104,7 +1182,7 @@ function progressData(){const a=list(),l=currentLive();const total=a.reduce((s,x
 function currentPeriodKey(){return S.audience==='efetivos'?`Dia ${roomKey(S.day)}`:S.audience==='estagiarios'?'unico':S.apprenticeShift}
 function stageReport(x,i){const rows=(S.reports||[]).filter(r=>r.location===S.currentLocation&&r.audience===S.audience&&r.period===currentPeriodKey());return [...rows].reverse().find(r=>Number.isInteger(r.stageIndex)&&r.stageIndex===i)||[...rows].reverse().find(r=>r.stage===x[0])||null}
 function actualTimes(x,i){const r=stageReport(x,i);return{start:x[6]||r?.actualStart||'',end:x[7]||r?.actualEnd||''}}
-function renderAgenda(){renderSalas();roomBar('agenda');applyManagementResets();applyLocationAgendaPolicy();const a=list();const el=document.getElementById('agendaList');if(el)el.innerHTML=a.length?a.map((x,i)=>{const real=actualTimes(x,i),realText=real.start||real.end?` • Real: ${esc(real.start||'—')} → ${esc(real.end||'—')}`:'';return `<div class="agenda-row"><div class="num">${i+1}</div><div class="stage-name"><strong>${esc(x[0])}</strong><span>${esc(x[1])}${realText}</span></div><div class="cell"><strong>${esc(x[2])}</strong><span>horário previsto</span></div><div class="cell"><strong>${Number(x[3])||0} min</strong><span>duração prevista</span></div><div class="row-actions"><button class="icon-btn" title="Editar etapa" onclick="editStage(${i})">✎</button><button class="icon-btn" title="Editar horário real" onclick="openActualTimeModal(${i})">◷</button><button class="icon-btn delete" title="Excluir" onclick="removeStage(${i})">×</button></div></div>`}).join(''):`<div style="padding:44px;text-align:center;color:#8a93a4"><strong style="display:block;color:#536079;margin-bottom:6px">Nenhuma etapa cadastrada</strong>Crie a agenda de ${esc(S.currentLocation)} para ${S.audience==='efetivos'?'Efetivos • Dia '+S.day:(S.audience==='estagiarios'?'Estagiários • Horário único':'Aprendizes • '+S.apprenticeShift)}.</div>`;renderLiveProgress();window.PINC_AGENDA_VIEW?.refresh({rows:a,location:S.currentLocation,audience:S.audience,period:currentPeriodKey(),actualTimes})}
+function renderAgenda(){hydrateRooms();renderSalas();roomBar('agenda');applyManagementResets();applyLocationAgendaPolicy();const a=list();const el=document.getElementById('agendaList');if(el)el.innerHTML=a.length?a.map((x,i)=>{const real=actualTimes(x,i),realText=real.start||real.end?` • Real: ${esc(real.start||'—')} → ${esc(real.end||'—')}`:'';return `<div class="agenda-row"><div class="num">${i+1}</div><div class="stage-name"><strong>${esc(x[0])}</strong><span>${esc(x[1])}${realText}</span></div><div class="cell"><strong>${esc(x[2])}</strong><span>horário previsto</span></div><div class="cell"><strong>${Number(x[3])||0} min</strong><span>duração prevista</span></div><div class="row-actions"><button class="icon-btn" title="Editar etapa" onclick="editStage(${i})">✎</button><button class="icon-btn" title="Editar horário real" onclick="openActualTimeModal(${i})">◷</button><button class="icon-btn delete" title="Excluir" onclick="removeStage(${i})">×</button></div></div>`}).join(''):`<div style="padding:44px;text-align:center;color:#8a93a4"><strong style="display:block;color:#536079;margin-bottom:6px">Nenhuma etapa cadastrada</strong>Crie a agenda de ${esc(S.currentLocation)} para ${S.audience==='efetivos'?'Efetivos • Dia '+S.day:(S.audience==='estagiarios'?'Estagiários • Horário único':'Aprendizes • '+S.apprenticeShift)}.</div>`;renderLiveProgress();window.PINC_AGENDA_VIEW?.refresh({rows:a,location:S.currentLocation,audience:S.audience,period:currentPeriodKey(),actualTimes})}
 function renderLiveProgress(){const pct=document.getElementById('progressPct'),fill=document.getElementById('progressFill'),copy=document.getElementById('progressCopy');if(!pct||!fill||!copy)return;const d=progressData();pct.textContent=d.pct+'%';fill.style.width=d.pct+'%';copy.textContent=d.pct>=100?'PINC concluído.':`${d.completed} de ${d.totalStages} etapas concluídas • Agora: ${d.current}`}
 function setAudience(v){if(!['efetivos','aprendizes','estagiarios'].includes(v))return;if(isGoianiaLocation()&&v==='estagiarios')return toast('Em Goiânia estão disponíveis Efetivos e Aprendizes.');S.audience=v;renderAgenda();persist()}
 function setDay(d){const day=Number(d);if(day!==1&&day!==2)return;if(isGoianiaLocation()&&day!==1)return toast('Em Goiânia o PINC acontece em um único dia.');S.day=day;S.audience='efetivos';renderAgenda();persist()}
@@ -1169,7 +1247,7 @@ function refreshRegistryOnline(notify=true){
       if(!sharedReady&&!await initSharedCloud()){if(notify)toast('Base online ainda indisponível.');return false}
       if(sharedWrite)await sharedWrite;
       const snap=await sharedRef.get({source:'server'});
-      if(snap.exists&&!snap.metadata.hasPendingWrites)applyOnlineRegistrySnapshot(snap.data());
+      if(snap.exists&&!snap.metadata.hasPendingWrites)roomSnapshot(snap.data());
       if(sharedSignature()!==lastSharedSignature&&!await flushSharedSync())return false;
       renderAbs();renderWelcome();updateRegistryRecoveryButton();
       registrySyncLabel('Sincronizado com a base online');if(notify)toast('Registros e acolhimento atualizados.');return true;
@@ -1380,11 +1458,23 @@ function openEmailPreview(){if(!absentRowsForEmail().length)return toast('Não h
 let managementResets=[],managementResetUnsub=null,managementResetLocation='',resetBusy=false;
 let reportAudience='efetivos',reportDay=1,reportShift='matutino';
 function applyManagementResets(){window.PINC_RESET.apply(S,managementResets,S.currentLocation)}
+var latestAgendaServerTime;
+function syncRemoteAgenda(snap,loc){
+ if(snap.metadata?.fromCache||!roomDirectory||participantLocationKey(loc)!=='anapolis')return;
+ const feed=snap.docs.map(d=>d.data()).filter(d=>d.type==='agendaFeed'&&d.status==='published'&&d.agenda).sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0))[0];
+ const stamp=feed?.updatedAt?.toMillis?.()||0;
+ if(!stamp||stamp<=(latestAgendaServerTime||0))return;
+ latestAgendaServerTime=stamp;
+ if(feed.ownerUid===sharedAuthUser?.uid)return;
+ const next=unpackAgendaPayload(feed.agenda);
+ if(!next?.efetivos)return;
+ S.agenda.efetivos=next.efetivos;hydrateRooms();snapshotCurrentLocationState();lastAgendaRealtimeSignature=agendaRealtimeSignature()
+}
 async function initManagementResets(){
   const loc=S.currentLocation;if(!sharedDb||!loc)return;
   const rows=await window.PINC_RESET.read(sharedDb,loc);managementResets=window.PINC_RESET.events(rows);applyManagementResets();saveLocalSharedSnapshot();
   if(managementResetUnsub)managementResetUnsub();managementResetLocation=loc;
-  managementResetUnsub=sharedDb.collection('pincLocks').where('location','==',loc).onSnapshot(snap=>{if(S.currentLocation!==loc||snap.metadata?.hasPendingWrites)return;managementResets=window.PINC_RESET.events(snap.docs.map(d=>d.data()));applyManagementResets();saveLocalSharedSnapshot();renderAgenda();renderReports();renderWelcome()},e=>console.warn('PINC reset sync',e));
+  managementResetUnsub=sharedDb.collection('pincLocks').where('location','==',loc).onSnapshot(snap=>{if(S.currentLocation!==loc||snap.metadata?.hasPendingWrites)return;managementResets=window.PINC_RESET.events(snap.docs.map(d=>d.data()));syncRemoteAgenda(snap,loc);applyManagementResets();saveLocalSharedSnapshot();renderAgenda();renderReports();renderWelcome()},e=>console.warn('PINC reset sync',e));
 }
 function reportContext(){return{location:S.currentLocation,audience:reportAudience,period:reportAudience==='efetivos'?roomKey(reportDay):reportAudience==='estagiarios'?'unico':reportShift}}
 function reportPeriodLabel(){return reportAudience==='efetivos'?`Dia ${reportDay}${roomsEnabled()?' • '+roomName():''}`:reportAudience==='estagiarios'?'Horário único':reportShift==='matutino'?'Matutino':'Vespertino'}
