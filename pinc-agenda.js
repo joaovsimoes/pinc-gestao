@@ -1,10 +1,10 @@
 (() => {
   'use strict';
-  const groups = [['efetivos','B1'],['efetivos','B2'],['efetivos', '1'], ['efetivos', '2'], ['aprendizes', 'matutino'], ['aprendizes', 'vespertino'], ['estagiarios', 'matutino'], ['estagiarios', 'vespertino'], ['estagiarios', 'unico']];
+  const groups = [['efetivos', '1'], ['efetivos', '2'], ['aprendizes', 'matutino'], ['aprendizes', 'vespertino'], ['estagiarios', 'matutino'], ['estagiarios', 'vespertino'], ['estagiarios', 'unico']];
   function transform(value, encode) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     const agenda = structuredClone(value);
-    for (const [audience, period] of groups) {
+    for (const [audience, period] of [...groups,...Object.keys(agenda.efetivos||{}).filter(k=>/^[A-Z]+[12]$/.test(k)).map(k=>['efetivos',k])]) {
       const rows = agenda[audience]?.[period];
       if (!Array.isArray(rows)) continue;
       // Numeric fields also keep already-open clients readable during the update.
@@ -25,5 +25,9 @@
     if (core?.agenda && (core.location === location || (!core.location && locKey === 'anapolis'))) candidates.push(core);
     return candidates.sort((a, b) => version(b) - version(a))[0] || null;
   }
-  window.PINC_AGENDA = { encode: value => transform(value, true), decode: value => transform(value, false), version, latest };
+  function roomIds(r){
+    if(!r?.enabled)return [];
+    return (Array.isArray(r.active)?r.active:['A','B']).filter(k=>/^[A-Z]+$/.test(k)&&typeof r[k]==='string'&&r[k]);
+  }
+  window.PINC_AGENDA = { roomIds, encode: value => transform(value, true), decode: value => transform(value, false), version, latest };
 })();
