@@ -10,9 +10,7 @@
     const counts=new Map();
     for(const p of people){
       if(normalizeCdc(p.cdc)!==cdc||p.present!==true||p.welcomeDone===true)continue;
-      const location=String(p.location||sourceLocation||'').trim()||
-        (Array.isArray(locations)&&locations.length===1?String(locations[0].name||'').trim():'');
-      if(!location)continue;
+      const location='Anápolis';
       counts.set(location,(counts.get(location)||0)+1);
     }
     return [...counts].map(([location,count])=>({location,count}))
@@ -23,6 +21,9 @@
     if(!firebase.apps.length)firebase.initializeApp(window.PINC_FIREBASE_CONFIG||window.PINC_MANAGEMENT_CONFIG);
     const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
     const db=firebase.firestore();
+    // A lista atual do servidor prevalece sobre publicações antigas.
+    const core=await db.collection('pincShared').doc('core').get({source:'server'});
+    if(core.exists&&Array.isArray(core.data()?.participants))return countPendingByLocation(core.data().participants,cdc);
     let feedError=null;
     try{
       const snap=await db.collection('pincLocks').where('type','==','starsFeed').get({source:'server'});
@@ -30,7 +31,7 @@
       const byLocation=new Map();
       for(const doc of snap.docs){
         const feed=doc.data()||{},location=String(feed.location||'').trim();
-        if(!location||feed.enabled===false||feed.status==='disabled'||!Array.isArray(feed.participants))continue;
+        if(location!=='Anápolis'||feed.enabled===false||feed.status==='disabled'||!Array.isArray(feed.participants))continue;
         const current=byLocation.get(location),stamp=Number(feed.updatedAtMillis||0);
         if(!current||stamp>=current.stamp)byLocation.set(location,{stamp,people:feed.participants});
       }

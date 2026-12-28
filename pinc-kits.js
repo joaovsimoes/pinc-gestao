@@ -14,7 +14,7 @@ const statusNames={reserved:'Reservado',separated:'Separado',delivered:'Entregue
 let loc='',locationName='',db=null,unsub=null,state=empty(),ready=false,busy=false,generation=0,tab='overview',draftPhoto='',cart=new Map(),connection=null,photoPending=false;
 function empty(){return {rev:0,kits:new Map(),orders:new Map(),moves:[]}}
 function ownSession(){return window.parent!==window&&window.parent.PINC_AUTH_USER}
-function allowedLocation(){const auth=ownSession();if(!auth)return '';const selected=document.getElementById('topLocation')?.value||auth.location||'';return Number(auth.level)>=5?selected:auth.location||''}
+function allowedLocation(){return ownSession()?'Anápolis':''}
 function currentAuth(){if(!ownSession())throw Error('Sessão indisponível. Entre novamente na Gestão.');return ownSession()}
 function updateNote(message,error=false){const el=$('kitNote');if(el){el.textContent=message;el.classList.toggle('kit-error',error)}}
 function fail(e){const m=e?.message||String(e);updateNote(m,true);if(typeof toast==='function')toast(m)}

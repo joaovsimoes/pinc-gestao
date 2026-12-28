@@ -28,7 +28,7 @@
     if(!box.hidden){reset();box.scrollIntoView({behavior:'smooth',block:'nearest'});}
   }
   function template(){
-    const header='Nome;Matrícula;CDC;Localidade\n';
+    const header='Nome;Matrícula;CDC\n';
     const blob=new Blob(['\uFEFF'+header],{type:'text/csv;charset=utf-8'});
     const url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='modelo-importacao-acolhemais-pinc.csv';
@@ -91,7 +91,7 @@
       if(actual>MAX_ROWS)throw new Error('A planilha excede '+MAX_ROWS+' linhas de integrantes do Acolhe+. Separe a base em planilhas menores.');
       const name=cell(row[head.name]),matricula=cell(row[head.matricula]),cdc=cell(row[head.cdc]);
       const rawLoc=head.location>=0?cell(row[head.location]):'';
-      const loc=resolveLocation(rawLoc);
+      const loc=S.currentLocation;
       const item={line:i+1,name,matricula,cdc,location:loc||rawLoc};
       const errors=[];
       if(!name)errors.push('Nome não informado');
@@ -173,7 +173,7 @@
     if(busy||!candidate.length||invalid.length)return;
     const locs=new Set(candidate.map(x=>x.location));
     const body='<p class="dialog-message">Confirma a inclusão de <strong>'+candidate.length+
-      ' cadastro(s)</strong> em '+locs.size+' localidade(s)? Cadastros existentes serão preservados e matrículas duplicadas ignoradas.</p>';
+      ' cadastro(s)</strong>? Cadastros existentes serão preservados e matrículas duplicadas ignoradas.</p>';
     // The import panel lives outside the shared modal; use that modal only for confirmation.
     openDialog('Confirmar importação de integrantes do Acolhe+',body,
       '<button type="button" class="btn secondary" onclick="closeModal()">Voltar</button>'+

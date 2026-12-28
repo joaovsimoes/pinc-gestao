@@ -130,7 +130,7 @@
     if(typeof window.PINC_DATES?.list !== 'function')return '';
     try{
       const events=await window.PINC_DATES.list();
-      const same=(events||[]).filter(e=>e.location===data.location &&
+      const same=(events||[]).filter(e=>
         (!e.audience||e.audience===data.audience))
         .map(e=>({date:data.audience==='efetivos'&&data.day===2?plusDays(e.start,1):e.start,
           last:e.end}))
@@ -155,7 +155,7 @@
     const title='Gerar imagem da agenda';
     const body = '<div class="pinc-export-panel">'+
       '<p class="pinc-export-intro">A imagem utiliza as etapas e os horários previstos de <strong>'+
-      escapeHTML(audienceName(snapshot)+' • '+periodName(snapshot)+' • '+snapshot.location)+
+      escapeHTML(audienceName(snapshot)+' • '+periodName(snapshot))+
       '</strong>. Você pode compartilhá-la com os facilitadores.</p>'+
       '<div class="pinc-export-fields">'+
       '<label class="pinc-export-field">Data da integração <span>(opcional)</span>'+
@@ -279,7 +279,7 @@
     await drawLogo(ctx);
     if(drawVersion!==version||!byId('pincExportCanvas'))return;
     write(ctx,'Agenda do PINC',W/2,175,52,COLORS.text,850,'center');
-    write(ctx,audienceName(data)+'  •  '+periodName(data)+'  •  '+data.location,
+    write(ctx,audienceName(data)+'  •  '+periodName(data),
       W/2,247,22,COLORS.subtitle,550,'center');
     if(previewDate){
       panel(ctx,W/2-105,288,210,39,19,'#f5efff');
@@ -343,7 +343,7 @@
     const canvas=pngCanvas;
     if(!canvas||canvas!==byId('pincExportCanvas'))return;
     const date=byId('pincExportDate')?.value||'';
-    const file=['agenda-pinc',cleanName(snapshot?.location),
+    const file=['agenda-pinc',
       cleanName(audienceName(snapshot)),cleanName(periodName(snapshot)),date].filter(Boolean).join('-')+'.png';
     try {
       const anchor=document.createElement('a');

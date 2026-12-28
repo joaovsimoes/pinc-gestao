@@ -18,13 +18,14 @@
     const raw = String(u?.profile || '').trim().toLowerCase();
     if (PROFILES[raw]) return raw;
     const level = Number(u?.level || 0);
-    if (level >= 5) return 'master';
+    if (level === 5) return 'master';
     if (level === 3) return 'flow';
-    return 'hub';
+    return level===4?'hub':null;
   }
   function enrich(u) {
     if (!u || typeof u !== 'object') return u;
     const profile = normalizeProfile(u), meta = PROFILES[profile];
+    if(!meta)return {...u,active:false,level:0,profile:null};
     return { ...u, profile, level: meta.level, profileName: meta.name };
   }
   const legacy = u => u && u.username === 'joao.vitor' && u.password === '123456' && u.email === 'joao.vitor@empresa.com';
@@ -40,7 +41,7 @@
     }
     const unique = new Map();
     for (const u of candidates) {
-      if (!u || legacy(u) || !normalize(u.username || u.email) || !u.location || !(u.password || u.passwordHash)) continue;
+      if (!u || legacy(u) || !normalize(u.username || u.email) || !(u.password || u.passwordHash)) continue;
       const key = normalize(u.username || u.email);
       if (!unique.has(key)) unique.set(key, enrich({ ...u, username: u.username || String(u.email).split('@')[0] }));
     }
@@ -69,10 +70,11 @@
     const id = String(u.id || 'u_' + root.crypto.randomUUID());
     const salt = String(u.salt || id);
     const passwordHash = u.password ? await hash(u.password, salt) : String(u.passwordHash || '');
-    if (!username || !u.location || !passwordHash) throw new Error('ACCESS_INCOMPLETE');
+    if (!username || !passwordHash) throw new Error('ACCESS_INCOMPLETE');
     const profile = normalizeProfile(u), meta = PROFILES[profile];
+    if(!meta)throw new Error("ACCESS_INCOMPLETE");
     return { id, name: String(u.name || ''), email: String(u.email || '').trim(), username,
-      location: String(u.location), profile, level: meta.level, profileName: meta.name,
+      location: 'Anápolis', profile, level: meta.level, profileName: meta.name,
       active: u.active !== false, salt, passwordHash,
       photo: typeof u.photo === 'string' && u.photo.length < 60000 && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(u.photo) ? u.photo : '' };
   }
@@ -162,13 +164,6 @@
     const database = await timeout(connect());
     let current = await read(database);
 
-    // One-time role migration: joao.v.simoes is the portal owner and must always be Master (level 5).
-    const owner = current.records.find(u => normalize(u.username) === 'joao.v.simoes');
-    if (owner && normalizeProfile(owner) !== 'master') {
-      const upgraded = await cloudRecord({ ...owner, profile: 'master', level: 5, profileName: 'Master' });
-      await append(database, { kind: 'upsert', id: upgraded.id, migration: 'owner-master-v1' }, [upgraded]);
-      current = await read(database);
-    }
     if (!current.exists && options.migrate !== false) {
       const local = localRecords();
       if (local.length) {
