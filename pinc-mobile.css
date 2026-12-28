@@ -164,3 +164,22 @@ button.btn,.back,.icon-btn{min-height:44px}
  #registros .registry-result{display:block!important;white-space:normal;font-size:12px;color:#55426f}
  #registryLocationSummary{display:block!important}
 }
+
+/* Seleção de turma e acompanhamento nos portais Facilitador e Acolhe+. */
+@media screen {
+.app:has(>header.topbar) {background:linear-gradient(150deg,#f1eeff,#f7f8fc 58%,#fcf1fa);color:#191c35}
+.app>header.topbar{background:white;border:1px solid #e3e5ef;border-radius:18px;box-shadow:0 4px 18px #21184906}
+.app .launch{background:white;border:1px solid #e3e5ef;border-radius:22px;box-shadow:0 14px 40px #2721460c}
+.app .launch-head h1{font-size:clamp(23px,2.3vw,34px);line-height:1.16;letter-spacing:-.035em}
+.app .launch-head p{font-size:15px;line-height:1.55;color:#515870}
+.app .launcher-grid .block{background:#f7f8fc;border:1px solid #e5e7f1;border-radius:15px}
+.app .launcher-grid .block-label{font-size:12px;color:#515870;letter-spacing:.03em}
+.app .launcher-grid .option{font-size:13px;line-height:1.25;color:#474e67;height:auto;min-height:46px;white-space:normal;overflow-wrap:anywhere}
+.app .launcher-grid .option.active{background:#6324cc;color:white;border-color:#6324cc}
+.app .launch .enter{border-radius:13px;font-size:15px}
+.app>header.topbar~.content :is(input,select,button):focus-visible{outline:3px solid #9662ef;outline-offset:3px}
+@media (max-width:720px){
+.app .launcher-grid .block{padding:12px}
+.app .launcher-grid .option{font-size:12px}
+}
+}
