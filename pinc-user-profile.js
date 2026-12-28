@@ -17,7 +17,7 @@
     const role=u.profileName||({master:'Master',hub:'Hub',flow:'Flow'})[u.profile]||'Gestão';
     const profileName=byId('pincLoggedName'),profileRole=byId('pincLoggedRole');
     if(profileName){profileName.textContent=name;profileName.title=name;}
-    if(profileRole)profileRole.textContent=role+(u.location?' · '+u.location:'');
+    if(profileRole)profileRole.textContent=role;
     const photo=verifiedPhoto(u.photo);
     document.querySelectorAll('[data-pinc-user-avatar]').forEach(el=>{
       el.setAttribute('aria-label','Alterar foto de perfil de '+name);
@@ -41,10 +41,10 @@
     if(!u||!Array.isArray(accesses))return;
     const record=accesses.find(x=>String(x.id)===String(u.id))||
       accesses.find(x=>String(x.username||'').toLowerCase()===String(u.username||'').toLowerCase());
-    if(record){
+    if(!record||record.active===false||record.id!==u.id||Number(record.level)!==Number(u.level)){window.parent.PINC_AUTH_USER=null;window.parent.location.reload();return}if(record){
       const next={...u,
         name:record.name||u.name,username:record.username||u.username,
-        location:record.location||u.location,profile:record.profile||u.profile,
+        location:'Anápolis',profile:record.profile||u.profile,
         level:Number(record.level||u.level),profileName:record.profileName||u.profileName,
         photo:verifiedPhoto(record.photo)};
       window.parent.PINC_AUTH_USER=next;

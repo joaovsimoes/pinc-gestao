@@ -57,7 +57,6 @@
         '<label class="field full">E-mail corporativo *<input id="editAccessEmail" type="email" maxlength="180" autocomplete="off" value="'+escapeHTML(user.email||'')+'"></label>'+
         '<label class="field">Usuário de acesso *<input id="editAccessUsername" maxlength="100" autocomplete="off" value="'+escapeHTML(user.username||'')+'"></label>'+
         '<label class="field">Nível de acesso *<select id="editAccessProfile">'+choices(accessProfile(user))+'</select></label>'+
-        '<label class="field full">Localidade vinculada *<select id="editAccessLocation" '+(isMaster()?'':'disabled')+'>'+locations(user.location)+'</select></label>'+
       '</div>'+
       '<p class="pinc-access-editor-note">A senha não será alterada. Para redefini-la, utilize o botão <b>Senha</b> na lista de usuários.</p>'+
       '<p class="pinc-access-editor-error" id="pincAccessEditError" role="alert" hidden></p>'+
@@ -109,14 +108,12 @@
       email=byId('editAccessEmail')?.value.trim()||'',
       username=byId('editAccessUsername')?.value.trim()||'',
       profile=byId('editAccessProfile')?.value||'',
-      location=isMaster()?(byId('editAccessLocation')?.value||''):managementAuth()?.location||'';
+      location=S.currentLocation;
     const meta=MANAGEMENT_PROFILES[profile];
-    if(!name||!email||!username||!location)return displayError('Preencha nome, e-mail, usuário e localidade.');
+    if(!name||!email||!username||!location)return displayError('Preencha nome, e-mail, usuário.');
     if(name.length>120||username.length>100||email.length>180)return displayError('Algum campo ultrapassou o limite de caracteres.');
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return displayError('Informe um e-mail válido.');
     if(!meta||(!isMaster()&&meta.level>managementLevel()))return displayError('Seu perfil não permite atribuir esse nível de acesso.');
-    if(!S.locations.some(x=>x.name===location))return displayError('Selecione uma localidade cadastrada.');
-    if(!isMaster()&&location!==managementAuth()?.location)return displayError('Você não pode transferir usuários para outra localidade.');
     if(!photoOk(draftPhoto)&&draftPhoto)return displayError('A foto selecionada não é válida.');
     if(accessLevel(user)>=5&&meta.level<5&&records().filter(x=>accessLevel(x)>=5&&x.active!==false).length<=1)
       return displayError('Não é possível rebaixar o último usuário Master ativo.');
@@ -129,7 +126,7 @@
       const latest=await window.PINC_ACCESS.load({migrate:false});
       const original=latest.find(x=>String(x.id)===String(selectedId));
       if(!original||!canManageAccessRecord(original))throw new Error('O usuário foi alterado ou removido. Atualize a lista.');
-      if(!isMaster()&&(meta.level>managementLevel()||location!==managementAuth()?.location))
+      if(!isMaster()&&(meta.level>managementLevel()))
         throw new Error('Seu perfil não pode executar esta alteração.');
       if(accessLevel(original)>=5&&meta.level<5&&latest.filter(x=>accessLevel(x)>=5&&x.active!==false).length<=1)
         throw new Error('Não é possível rebaixar o último usuário Master ativo.');
@@ -150,7 +147,7 @@
       renderSettingsLists();
       if(own)renderLocationSelect();
       successDialog('Usuário atualizado',identityChanged?
-        'As alterações foram salvas. Para aplicar o novo perfil, usuário ou localidade ao acesso atual, retorne à página inicial e entre novamente.':
+        'As alterações foram salvas. Para aplicar o novo perfil, usuário ao acesso atual, retorne à página inicial e entre novamente.':
         'Os dados e a foto de perfil foram atualizados. A senha permanece a mesma.');
     }catch(error){
       let msg=error?.message||'Não foi possível salvar este usuário.';

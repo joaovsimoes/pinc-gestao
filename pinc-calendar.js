@@ -108,14 +108,14 @@
     const loc=String(location||'').trim();
     if(!loc)return false;
     const rows=await list(),date=today();
-    return rows.some(x=>x.location===loc&&includesDate(x,date));
+    return rows.some(x=>includesDate(x,date));
   }
   async function openLocations(){
     const rows=await list(),date=today();
     return [...new Set(rows.filter(x=>includesDate(x,date)).map(x=>x.location))];
   }
   async function saveEvent(input){
-    const location=String(input?.location||'').trim(),start=String(input?.start||''),end=String(input?.end||start);
+    let location=String(input?.location||'').trim(),start=String(input?.start||''),end=String(input?.end||start);
     const audience=String(input?.audience||'').trim();
     const expected=Number(input.expected)||null;
     if(expected!==null&&(!Number.isSafeInteger(expected)||expected<1))throw new Error("Quantidade inválida.");
@@ -126,9 +126,9 @@
     const all=await list(),id=String(input?.id||'').trim();
     const original=id?all.find(x=>x.id===id):null;
     if(id&&!original)throw new Error('Este PINC foi alterado. Atualize o calendário e tente novamente.');
-    if(original&&original.location!==location)throw new Error('A localidade do evento não pode ser alterada.');
-    if(all.some(x=>x.id!==id&&x.location===location&&x.start===start&&x.end===end&&x.audience===audience))
-      throw new Error('Já existe um PINC desse público nas mesmas datas e localidade.');
+    if(original)location=original.location;
+    if(all.some(x=>x.id!==id&&x.start===start&&x.end===end&&x.audience===audience))
+      throw new Error('Já existe um PINC desse público nas mesmas datas.');
     const batch=db.batch(),now=Date.now(),idRef=db.collection('pincLocks').doc();
     const eventId=original&&!original.legacy?original.id:idRef.id;
     batch.set(idRef,{type:EVENT,ownerUid:uid,eventId,location,start,end,audience,expected,active:true,

@@ -116,9 +116,9 @@
 <main class="content">
 <section id="selectionView">
   <div class="launch">
-    <div class="launch-head"><div><div class="eyebrow">Facilitador • Nível 2</div><h1>Iniciar condução do PINC</h1></div><p>Selecione a localidade, o público e o período da integração.</p></div>
+    <div class="launch-head"><div><div class="eyebrow">Facilitador • Nível 2</div><h1>Iniciar condução do PINC</h1></div><p>Selecione o público e o período da integração.</p></div>
     <div class="launcher-grid">
-      <div class="block"><div class="block-label">Localidade</div><select id="locationSelect"></select></div>
+      <div style="display:none"><select id="locationSelect"></select></div>
       <div class="block"><div class="block-label">Público</div><div class="option-pair audience-options"><button class="option active" id="effChoice" onclick="chooseAudience('efetivos')">Efetivos</button><button class="option" id="appChoice" onclick="chooseAudience('aprendizes')">Aprendizes</button><button class="option" id="internChoice" onclick="chooseAudience('estagiarios')">Estagiários</button></div></div>
       <div class="block"><div class="block-label" id="contextLabel">Dia</div><div class="option-pair" id="effSegment"><button class="option active" onclick="chooseDay(1)">Dia 1</button><button class="option" onclick="chooseDay(2)">Dia 2</button></div><div class="option-pair hidden" id="appSegment"><button class="option active" onclick="chooseShift('matutino')">Matutino</button><button class="option" onclick="chooseShift('vespertino')">Vespertino</button></div><div id="internSegment" class="option-pair hidden"><span class="option active" style="display:grid;place-items:center;grid-column:1/-1" aria-label="Estagiários, horário único">Horário único</span></div></div>
     </div>
@@ -148,9 +148,9 @@
 </main></div>
 <div class="modal-bg hidden" id="modalBg"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="finishDialogTitle" aria-describedby="finishDialogDescription"><span class="finish-dialog-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9.5 12 2 2 4-4"/></svg></span><h3 id="finishDialogTitle">Finalizar esta etapa?</h3><p id="finishDialogDescription">O tempo realizado será registrado no relatório da Gestão e a próxima etapa ficará disponível.</p><div class="modal-actions"><button type="button" class="btn" style="background:#f1f2f6;color:#657086" onclick="closeModal()">Cancelar</button><button type="button" id="finishDialogConfirm" class="btn finish" onclick="finishStage()">Finalizar etapa</button><span class="modal-keyboard-hint">Pressione <kbd>Enter</kbd> para confirmar ou <kbd>Esc</kbd> para cancelar</span></div></div></div>
 <div class="toast hidden" id="toast"></div>
-<script src="pinc-agenda.js?v=20261227-roomfeed1"></script>
-<script src="pinc-reset.js?v=20261227-salas"></script>
-<script src="pinc-calendar.js?v=20261123-events-2"></script>
+<script src="pinc-agenda.js?v=shared28"></script>
+<script src="pinc-reset.js?v=shared28"></script>
+<script src="pinc-calendar.js?v=shared28"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -334,7 +334,7 @@ function applyFacLocationPolicy(){facRoomPicker();
  document.querySelectorAll('#appSegment button').forEach((b,i)=>b.classList.toggle('active',i===(selected.shift==='vespertino'?1:0)));
 }
 
-function facLocations(){const locations=(S.locations||DEFAULT.locations).filter(l=>['anapolis','goiania','anp','gyn'].includes(facLocationKey(l.name||l.code)));return locations.length?locations:DEFAULT.locations}
+function facLocations(){return [{name:'Anápolis',code:'PINC'}]}
 function renderLocations(){const locations=facLocations(),names=locations.map(l=>l.name);if(!names.includes(selected.location))selected.location=names.includes(S.currentLocation)?S.currentLocation:(names[0]||'Anápolis');S.currentLocation=selected.location;locationSelect.innerHTML=locations.map(l=>'<option value="'+esc(l.name)+'">'+esc(l.name)+' • '+esc(l.code||'')+'</option>').join('');locationSelect.value=selected.location;locationSelect.disabled=locations.length<2;applyFacLocationPolicy()}
 
 function chooseAudience(v){if(!['efetivos','aprendizes','estagiarios'].includes(v))return;if(facIsGoiania()&&v==='estagiarios')return showToast('Em Goiânia estão disponíveis Efetivos e Aprendizes.');selected.audience=v;applyFacLocationPolicy()}

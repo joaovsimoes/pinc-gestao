@@ -20,7 +20,7 @@
     const map=new Map();
     for(const d of docs){
       if(d.type===KIND&&d.id&&d.location){
-        map.set(d.id,{id:d.id,name:String(d.name||''),matricula:String(d.matricula||''),cdc:String(d.cdc||''),location:String(d.location)});
+        map.set(d.id,{id:d.id,name:String(d.name||''),matricula:String(d.matricula||''),cdc:String(d.cdc||''),location:location()});
       }else if(d.type===EVENT&&map.has(d.targetId)){
         if(d.deleted){map.delete(d.targetId);continue}
         const old=map.get(d.targetId),patch=d.patch||{};
@@ -48,7 +48,7 @@
       .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
     if(g('portalRegistrationLocation'))g('portalRegistrationLocation').textContent=location();
     if(g('portalRegistrationCount'))g('portalRegistrationCount').textContent=rows.length+(rows.length===1?' integrante do Acolhe+':' integrantes do Acolhe+');
-    table.innerHTML=rows.length?rows.map(u=>'<tr><td><strong>'+esc(u.name)+'</strong></td><td>'+esc(u.matricula)+'</td><td>'+esc(u.cdc)+'</td><td>'+esc(u.location)+'</td><td><div class="star-actions"><button class="btn secondary" onclick="openPortalRegistration(\''+esc(u.id)+'\')">Editar</button><button class="btn secondary" onclick="removeStarRegistration(\''+esc(u.id)+'\')">Excluir</button></div></td></tr>').join(''):'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:28px">Nenhum integrante do Acolhe+ cadastrado nesta localidade. Utilize + Cadastrar integrante.</td></tr>';
+    table.innerHTML=rows.length?rows.map(u=>'<tr><td><strong>'+esc(u.name)+'</strong></td><td>'+esc(u.matricula)+'</td><td>'+esc(u.cdc)+'</td><td><div class="star-actions"><button class="btn secondary" onclick="openPortalRegistration(\''+esc(u.id)+'\')">Editar</button><button class="btn secondary" onclick="removeStarRegistration(\''+esc(u.id)+'\')">Excluir</button></div></td></tr>').join(''):'<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:28px">Nenhum integrante do Acolhe+ cadastrado no PINC. Utilize + Cadastrar integrante.</td></tr>';
   };
   window.initPortalRegistration=async function(){
     if(unsubscribe){renderPortalRegistrations();return}
@@ -70,13 +70,12 @@
   window.openPortalRegistration=function(id){
     if(managementLevel()<4)return toast('Seu perfil não possui permissão para cadastrar integrantes do Acolhe+.');
     const current=id?here().find(x=>x.id===id):null;
-    if(id&&!current)return toast('Integrante não encontrado nesta localidade.');
+    if(id&&!current)return toast('Integrante não encontrado no PINC.');
     window.__starDraft={id:current?.id||null,location:location(),matricula:current?.matricula||''};
     openDialog(current?'Editar cadastro':'Cadastrar integrante','<div class="form-grid" style="grid-template-columns:1fr 1fr">'+
       '<div class="field full"><label for="starName">Nome completo *</label><input id="starName" maxlength="120" autocomplete="off" value="'+esc(current?.name||'')+'" placeholder="Nome do integrante"></div>'+
       '<div class="field"><label for="starMatricula">Matrícula *</label><input id="starMatricula" maxlength="30" inputmode="numeric" autocomplete="off" value="'+esc(current?.matricula||'')+'" placeholder="Ex.: 000123"></div>'+
       '<div class="field"><label for="starCdc">CDC *</label><input id="starCdc" maxlength="30" inputmode="numeric" autocomplete="off" value="'+esc(current?.cdc||'')+'" placeholder="Ex.: 0200"></div>'+
-      '<div class="field full"><label for="starLocation">Localidade vinculada *</label><input id="starLocation" readonly value="'+esc(location())+'"></div>'+
       '</div>','<button class="btn secondary" onclick="closeModal()">Cancelar</button><button class="btn primary" id="starSaveButton" onclick="savePortalRegistration()">Salvar cadastro</button>');
   };
   window.savePortalRegistration=async function(){
@@ -92,7 +91,7 @@
       const conn=await database();
       // Confere a matrícula na base online antes de gravar.
       const latest=decode(await feed(conn).get({source:'server'}));
-      if(latest.some(x=>x.location===draft.location&&x.matricula===matricula&&x.id!==draft.id))throw new Error('Esta matrícula já existe nesta localidade.');
+      if(latest.some(x=>x.location===draft.location&&x.matricula===matricula&&x.id!==draft.id))throw new Error('Esta matrícula já existe no PINC.');
       if(draft.id){
         await conn.collection('pincLocks').add({
           type:EVENT,ownerUid:firebase.auth().currentUser.uid,targetId:draft.id,
@@ -106,7 +105,7 @@
         });
       }
       await refresh();closeModal();window.__starDraft=null;
-      successDialog(draft.id?'Cadastro atualizado':'Integrante cadastrado','Integrante do Acolhe+ vinculado à localidade '+draft.location+' e ao CDC '+cdc+'.');
+      successDialog(draft.id?'Cadastro atualizado':'Integrante cadastrado','Integrante do Acolhe+ vinculado ao CDC '+cdc+'.');
     }catch(e){toast(firebaseMessage(e))}
     finally{busy=false;if(button){button.disabled=false;button.textContent='Salvar cadastro'}}
   };
@@ -123,7 +122,7 @@
       const conn=await database();
       const existing=decode(await feed(conn).get({source:'server'}));
       const keys=new Set(existing.map(x=>x.location+'|'+x.matricula.trim()));
-      const permitted=(S.locations||[]).map(x=>x.name);
+      const permitted=[location()];
       const safe=[];
       for(const item of items){
         const name=String(item.name||'').trim(),matricula=String(item.matricula||'').trim();

@@ -133,10 +133,10 @@ body{background:#f5f3f9}body:before,body:after{display:none}
 <main class="content">
 <section id="selectionView" class="hidden">
   <div class="launch">
-    <div class="launch-head"><div><div class="eyebrow">Acolhe+ • Nível 1</div><h1>Acompanhar a integração</h1></div><p>Sua localidade está vinculada ao código. Selecione o público e o período para acompanhar.</p></div>
+    <div class="launch-head"><div><div class="eyebrow">Acolhe+ • Nível 1</div><h1>Acompanhar a integração</h1></div><p>Selecione o público e o período para acompanhar.</p></div>
     <p id="portalIdentity" style="margin:0 0 18px;color:#7417ff;font-weight:750;overflow-wrap:anywhere"></p>
     <div class="launcher-grid">
-      <div class="block"><div class="block-label">1 • Localidade</div><select id="locationSelect"></select></div>
+      <div style="display:none"><select id="locationSelect"></select></div>
       <div class="block"><div class="block-label">2 • Público</div><div class="option-pair audience-options"><button class="option active" id="effChoice" onclick="chooseAudience('efetivos')">Efetivos</button><button class="option" id="appChoice" onclick="chooseAudience('aprendizes')">Aprendizes</button><button class="option" id="internChoice" onclick="chooseAudience('estagiarios')">Estagiários</button></div></div>
       <div class="block"><div class="block-label" id="periodLabel">3 • Dia</div><div class="option-pair" id="effSegment"><button class="option active" onclick="chooseDay(1)">Dia 1</button><button class="option" onclick="chooseDay(2)">Dia 2</button></div><div class="option-pair hidden" id="appSegment"><button class="option active" onclick="chooseShift('matutino')">Matutino</button><button class="option" onclick="chooseShift('vespertino')">Vespertino</button></div><div id="internSegment" class="option-pair hidden"><span class="option active" style="display:grid;place-items:center;grid-column:1/-1" aria-label="Estagiários, horário único">Horário único</span></div></div>
     </div>
@@ -164,10 +164,10 @@ body{background:#f5f3f9}body:before,body:after{display:none}
     </div>
 </section>
 </main></div>
-<script src="pinc-agenda.js?v=20261227-roomfeed1"></script>
-<script src="pinc-reset.js?v=20261227-salas"></script>
-<script src="pinc-schedule.js?v=20261009-1"></script>
-<script src="pinc-calendar.js?v=20261123-events-2"></script>
+<script src="pinc-agenda.js?v=shared28"></script>
+<script src="pinc-reset.js?v=shared28"></script>
+<script src="pinc-schedule.js?v=shared28"></script>
+<script src="pinc-calendar.js?v=shared28"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -211,7 +211,7 @@ function applySharedCoreStars(data){
   if(Array.isArray(data.locations)&&data.locations.length)S.locations=structuredClone(data.locations);
   if(Array.isArray(data.reports))mergeStarsReports(data.reports);
   // A lista compartilhada de participantes reúne todas as localidades.
-  // A visualização filtra pela localidade e pelo CDC validado na entrada.
+  // A visualização filtra pelo CDC validado na entrada.
   if(Array.isArray(data.participants))S.participants=structuredClone(data.participants);
   if(Array.isArray(data.absents))S.absents=structuredClone(data.absents);
   if(data.welcomeSchedule)S.welcomeSchedule=structuredClone(data.welcomeSchedule);
@@ -284,7 +284,7 @@ function renderLocations(){
   locationSelect.innerHTML=loc?`<option value="${esc(loc)}">${esc(loc)}</option>`:'';
   locationSelect.value=loc;locationSelect.disabled=true;
   const identity=document.getElementById('portalIdentity');
-  if(identity)identity.textContent=user?'CDC '+user.cdc+' • '+user.location+' • Acompanhamento dos colaboradores do CDC informado':'';
+  if(identity)identity.textContent=user?'CDC '+user.cdc+' • Acompanhamento dos colaboradores do CDC informado':'';
   applyStarsLocationPolicy();
 }
 function chooseAudience(v){if(!['efetivos','aprendizes','estagiarios'].includes(v))return;if(starsIsGoiania()&&v==='estagiarios')return starsNotifyToast('Em Goiânia estão disponíveis Efetivos e Aprendizes.');selected.audience=v;applyStarsLocationPolicy()}
@@ -396,7 +396,7 @@ function renderStageRoute(){
 }
 function renderDashboard(){
   applyStarsResets();const rows=peopleRows(),contexts=dashboardContexts(rows);
-  dashTitle.textContent='Painel de acolhimento';locChip.textContent=selected.location;
+  dashTitle.textContent='Painel de acolhimento';locChip.textContent='PINC';
   audChip.textContent='CDC '+String((window.parent.PINC_PORTAL_USER?.star||PORTAL_ACCESS_USER).cdc);
   periodChip.textContent=window.PINC_DATES.label(window.PINC_DATES.today());
   renderWelcome(contexts);renderPeople(rows);updateRouteContext(contexts);renderLastUpdate();
@@ -417,9 +417,9 @@ function renderWelcome(contexts){
   if(welcomeGrid.innerHTML!==html)welcomeGrid.innerHTML=html;
 }
 function peopleRows(){
-  const feed=activeStarsFeed(),sourceParticipants=feed?.participants||S.participants||[],sourceAbsents=feed?.absents||S.absents||[];
+  const feed=activeStarsFeed(),sourceParticipants=starsSharedCore?.participants||feed?.participants||S.participants||[],sourceAbsents=starsSharedCore?.absents||feed?.absents||S.absents||[];
   const authorizedCdc=String((window.parent.PINC_PORTAL_USER?.star||PORTAL_ACCESS_USER)?.cdc||'').trim();
-  const matches=p=>authorizedCdc&&String(p.cdc||'').trim()===authorizedCdc&&String(p.location||feed?.location||'').trim()===selected.location;
+  const matches=p=>authorizedCdc&&String(p.cdc||'').trim()===authorizedCdc;
   const assignments=new Map((S.participants||[]).filter(matches).map(p=>[String(p.matricula),p.room||'']));
   const base=sourceParticipants.filter(matches).map(p=>{
     if(starsSharedCore?.agenda?._anpRoomsV1&&starsLocationKey(selected.location)==='anapolis')p={...p,room:assignments.get(String(p.matricula))||''};
