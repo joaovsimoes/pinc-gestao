@@ -74,7 +74,47 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
 </script>
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
 <link rel="stylesheet" href="/pinc-mobile.css?v=20261202-2">
-</head>
+<style>
+#homeView{overflow:auto!important}
+#homeView .home-shell{height:auto;min-height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 0 12%,#eee7ff,transparent 53%),radial-gradient(ellipse at 100% 90%,#fce9f5,transparent 51%),#fafaff}
+#homeView .home-top,#homeView .home-foot,.home-content{width:min(88%,1320px);margin:auto;padding:0;background:transparent;border:0}
+#homeView .home-top{min-height:84px}
+#homeView .home-brand{gap:10px}
+#homeView .home-brand:after{content:"PINC";font-size:24px;font-weight:800;letter-spacing:-1px;color:#171333}
+#homeView .home-logo{width:46px;height:46px}
+#homeView .home-foot{min-height:64px;border-top:1px solid #deddea;color:#575870}
+.home-foot span+span,.home-backgrounds,#homeView .access-card:after,#homeView .access-card:before{display:none}
+#homeView .home-content{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:6%;padding:36px 0}
+#homeView .home-main{align-items:flex-start;text-align:left;padding:0}
+#homeView .home-kicker{font-size:12px;letter-spacing:.15em;color:#7125bd;margin-bottom:18px}
+#homeView .copy h1{font-size:clamp(40px,4.25vw,66px);line-height:1.09;text-wrap:balance}
+#homeView .home-description{white-space:normal;font-size:clamp(17px,1.3vw,20px);max-width:46ch;margin:22px 0 0;color:#555670}
+.home-description br{display:none}
+#homeView .home-slider-controls{margin:24px 0 0}
+#homeView .access{width:100%;grid-template-columns:1fr;gap:16px;min-width:0}
+#homeView .access-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:6px 20px;min-height:136px;align-content:center;padding:24px 74px 24px 26px;border-radius:22px;background:white;border:1px solid #e7e4ef;box-shadow:0 8px 28px #37235d09}
+#homeView .access-card:hover,#homeView .access-card:focus-within{border-color:var(--accent);box-shadow:0 12px 32px #37235d14}
+#homeView .access-icon{grid-row:1/3;align-self:center;width:58px;height:58px;border-radius:18px}
+#homeView .access-card h2{margin:0;font-size:23px}
+#homeView .access-card p{max-width:none;padding:0;font-size:16px;color:#565770;line-height:1.4}
+#homeView .card-arrow{top:calc(50% - 18px);right:22px;width:36px;height:36px;background:#f7f7fb;color:var(--accent);box-shadow:none}
+@media(max-width:900px){
+#homeView .home-content{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:14px 0 28px;max-width:570px}
+#homeView .home-top{min-height:60px}
+#homeView .home-main{width:100%;min-height:0;align-items:center;text-align:center}
+#homeView .copy h1{font-size:clamp(27px,7vw,42px)}
+#homeView .home-kicker{font-size:10px;margin-bottom:10px}
+#homeView .home-description{display:none}
+#homeView .home-slider-controls{margin-top:10px}
+#homeView .access{gap:12px}
+#homeView .access-card{padding:18px 44px 18px 15px;min-height:108px;gap:4px 12px;border-radius:17px}
+#homeView .access-icon{width:40px;height:40px;border-radius:12px}
+#homeView .access-card h2{font-size:19px}
+#homeView .access-card p{font-size:14px}
+#homeView .card-arrow{right:9px;width:26px;height:26px;top:calc(50% - 13px)}
+#homeView .home-foot{font-size:11px;text-align:center;justify-content:center}
+}
+</style></head>
 <body>
 <header id="pincWindowBar" class="pinc-window-bar" aria-label="Barra superior do PINC">
   <button type="button" class="pinc-window-home" id="pincWindowHome" onclick="PINC_NAV('home')" aria-label="Voltar para a página inicial do PINC" title="PINC"></button>
@@ -101,7 +141,7 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
         <div class="copy" id="home-copy">
           <p class="home-kicker" id="home-kicker">Integração que conecta</p>
           <h1 id="home-title"><span id="home-heading">Tudo para o PINC</span><span class="gradient-title" id="home-accent">em um só lugar</span></h1>
-          <p class="home-description" id="home-description">Gerencie, conduza e acompanhe cada etapa do programa de integração<br>de forma simples, organizada e em tempo real.</p>
+          <p class="home-description" id="home-description">Gerencie, conduza e acompanhe cada etapa do programa de integração <br>de forma simples, organizada e em tempo real.</p>
         </div>
         <div class="home-slider-controls" role="group" aria-label="Mensagens do portal">
           <button class="slide-dot is-active" type="button" data-slide="0" aria-label="Mensagem 1: Tudo para o PINC" aria-current="true"></button>
@@ -110,7 +150,7 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
           <button class="slide-pause" id="home-pause" type="button" aria-label="Pausar troca automática" title="Pausar troca automática"><span aria-hidden="true">Ⅱ</span></button>
         </div>
       </section>
-      <nav class="access" aria-label="Acessos do portal"><article class="access-card purple"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 2.2-2 .9L4.3 5.5 2.8 8l1.6 1.7-.2 2.2L2.5 13l1 2.8 2.3.2 1.6 1.6.2 2.4 2.8 1 1.3-1.7 2.2-.2 1.7 1.6 2.5-1.5-.6-2.1.9-2L21 14.5v-3l-2.2-.6-.9-2 .6-2.1L16 5.3l-1.7 1.6-2.2-.2L11 3Z"/><circle cx="11.8" cy="12" r="3.1"/></svg></div><h2>Gestão</h2><p>Perfis Master, Hub e Flow para agenda, registros, relatórios e administração.</p><button type="button" class="go" onclick="PINC_LAUNCH('gestao')" aria-label="Entrar na Gestão"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card blue"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="m6 3 15 9-15 9Z"/></svg></div><h2>Facilitador</h2><p>Facilitadores que conduzem o PINC com cronômetro, progresso e registro real das etapas.</p><button type="button" class="go" onclick="PINC_LAUNCH('facilitador')" aria-label="Entrar como Facilitador"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card pink"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1c1.7 7 3.3 8.7 11 11-7.7 2.3-9.3 4-11 11C10.3 16 8.7 14.3 1 12c7.7-2.3 9.3-4 11-11Z"/></svg></div><h2>Acolhe+</h2><p>Equipe Acolhe+ responsável pelo acompanhamento da etapa atual e da evolução do PINC.</p><button type="button" class="go" onclick="PINC_LAUNCH('stars')" aria-label="Acessar Acolhe+"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article></nav>
+      <nav class="access" aria-label="Acessos do portal"><article class="access-card purple"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 2.2-2 .9L4.3 5.5 2.8 8l1.6 1.7-.2 2.2L2.5 13l1 2.8 2.3.2 1.6 1.6.2 2.4 2.8 1 1.3-1.7 2.2-.2 1.7 1.6 2.5-1.5-.6-2.1.9-2L21 14.5v-3l-2.2-.6-.9-2 .6-2.1L16 5.3l-1.7 1.6-2.2-.2L11 3Z"/><circle cx="11.8" cy="12" r="3.1"/></svg></div><h2>Gestão</h2><p>Organize agendas, registros e relatórios.</p><button type="button" class="go" onclick="PINC_LAUNCH('gestao')" aria-label="Entrar na Gestão"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card blue"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="m6 3 15 9-15 9Z"/></svg></div><h2>Facilitador</h2><p>Conduza as etapas e controle o tempo de cada atividade.</p><button type="button" class="go" onclick="PINC_LAUNCH('facilitador')" aria-label="Entrar como Facilitador"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card pink"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1c1.7 7 3.3 8.7 11 11-7.7 2.3-9.3 4-11 11C10.3 16 8.7 14.3 1 12c7.7-2.3 9.3-4 11-11Z"/></svg></div><h2>Acolhe+</h2><p>Acompanhe a turma e confirme o acolhimento.</p><button type="button" class="go" onclick="PINC_LAUNCH('stars')" aria-label="Acessar Acolhe+"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article></nav>
     </div>
     <footer class="home-foot"><span>PINC&nbsp; • &nbsp;Programa de Integração de Novos Colaboradores</span><span>Gestão&nbsp; • &nbsp;Facilitador&nbsp; • &nbsp;Acolhe+</span></footer>
   </main>
