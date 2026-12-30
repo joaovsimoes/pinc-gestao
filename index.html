@@ -91,7 +91,7 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
 .pi-hero p{font-size:clamp(17px,1.28vw,25px);margin:0;color:#695f74}
 .pi-photo{width:83%;height:clamp(210px,min(22vw,37vh),380px);margin:auto;position:relative;overflow:hidden;border-radius:0 0 32px 32px}
 .pi-photo:before{content:"";position:absolute;inset:17% 0 0;background:linear-gradient(115deg,#eadcff,#c8a3ff);border-radius:50% 50% 0 0 / 52% 52% 0 0}
-.pi-photo img{position:absolute;top:0;left:50%;transform:translateX(-50%);height:192%;width:auto;max-width:none}
+.pi-photo img{position:absolute;top:0;left:50%;transform:translateX(-50%);height:255%;width:auto;max-width:136%;object-fit:contain;object-position:top center}
 .pi-links{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,1.25vw,24px)}
 .pi-links button{--tone:#7400ce;--tint:#f1e7ff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 8px;position:relative;text-align:left;font:inherit;color:inherit;background:white;border:1px solid #e1daea;border-radius:clamp(20px,1.5vw,30px);padding:clamp(16px,1.1vw,22px);box-shadow:0 6px 20px #38135505;cursor:pointer;transition:border-color .2s,box-shadow .2s}
 .pi-links button:nth-child(2){--tone:#b60070;--tint:#ffebf5}
