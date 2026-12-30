@@ -1,28 +1,28 @@
 /* Agenda */
-.app:has(#agenda.active) .main{background:#eef1f9;color:#171c34}
-.app:has(#agenda.active) .topbar{background:linear-gradient(110deg,#3c0758,#6200a6);color:#fff;min-height:72px;height:auto;padding:12px clamp(16px,2vw,36px);gap:14px;flex-wrap:wrap}
+body .app .main{background:#eef1f9;color:#171c34}
+body .app .topbar{background:linear-gradient(110deg,#3c0758,#6200a6);color:#fff;min-height:72px;height:auto;padding:12px clamp(16px,2vw,36px);gap:14px;flex-wrap:wrap}
 .topbar .ag-person,.ag-path{display:none}
-.app:has(#agenda.active) .topbar>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px 30px}
-.app:has(#agenda.active) .topbar h1{font-size:clamp(16px,1.22vw,21px);color:white;font-weight:450;letter-spacing:-.02em;margin:0}
+body .app .topbar>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px 30px}
+body .app .topbar h1{font-size:clamp(16px,1.22vw,21px);color:white;font-weight:450;letter-spacing:-.02em;margin:0}
 #agendaViewPath{font-weight:750;display:none}
-.app:has(#agenda.active) #agendaViewPath{display:inline}
-.app:has(#agenda.active) #cloudState{color:#ffe084;margin:0;font-size:14px}
-.app:has(#agenda.active) #cloudState[data-state=online]{color:#bafbdc}
-.app:has(#agenda.active) .top-actions{gap:16px;margin-left:auto;display:flex;align-items:center}
-.app:has(#agenda.active) .top-actions .chip{display:none!important}
-.app:has(#agenda.active) #topLocation,.app:has(#agenda.active) #pincAdminNotice{color:white!important;border:0!important;background:transparent!important;opacity:1;box-shadow:none}
+body .app #agendaViewPath{display:inline}
+body .app #cloudState{color:#ffe084;margin:0;font-size:14px}
+body .app #cloudState[data-state=online]{color:#bafbdc}
+body .app .top-actions{gap:16px;margin-left:auto;display:flex;align-items:center}
+body .app .top-actions .chip{display:none!important}
+body .app #topLocation,body .app #pincAdminNotice{color:white!important;border:0!important;background:transparent!important;opacity:1;box-shadow:none}
 #topLocation option{background:white;color:#201830}
-.app:has(#agenda.active) #pincAdminNotice svg{stroke:white}
-.app:has(#agenda.active) .pinc-top-avatar{display:flex;border:2px solid white;width:44px;height:44px;flex-basis:44px}
-.app:has(#agenda.active) .ag-person{display:grid;gap:2px;font-size:13px;max-width:150px}
+body .app #pincAdminNotice svg{stroke:white}
+body .app .pinc-top-avatar{display:flex;border:2px solid white;width:44px;height:44px;flex-basis:44px}
+body .app .ag-person{display:grid;gap:2px;font-size:13px;max-width:150px}
 .ag-person b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app:has(#agenda.active) .sidebar .nav button.active{background:#6900d6;color:white;box-shadow:none;border-radius:11px}
+body .app .sidebar .nav button.active{background:#6900d6;color:white;box-shadow:none;border-radius:11px}
 @media(min-width:1181px){
-.app:has(#agenda.active){grid-template-columns:clamp(205px,13.5vw,240px) minmax(0,1fr)}
-.app:has(#agenda.active) .sidebar .nav button{padding:13px;min-height:46px}
-.app:has(#agenda.active) .nav b{font-size:15px}
-.app:has(#agenda.active) .content{padding:30px 2.2vw;max-width:1620px}
-.app:has(#agenda.active) .side-bottom .pinc-profile-card{display:none}
+body .app{grid-template-columns:clamp(205px,13.5vw,240px) minmax(0,1fr)}
+body .app .sidebar .nav button{padding:13px;min-height:46px}
+body .app .nav b{font-size:15px}
+body .app .content{padding:30px 2.2vw;max-width:1620px}
+body .app .side-bottom .pinc-profile-card{display:none}
 }
 #agenda .page-head{margin-bottom:20px}
 #agenda .page-head h2{font-size:clamp(28px,2.6vw,44px);color:#191e34}
@@ -82,8 +82,8 @@
 #agenda .segment button{font-size:12px;padding:8px 3px}
 #agenda .pinc-agenda-search{max-width:none;flex:1 1 100%}
 #agenda .head-actions>.btn{font-size:13px;padding:9px}
-.app:has(#agenda.active) .top-actions{margin:0;gap:10px;flex-wrap:wrap}
-.app:has(#agenda.active) #cloudState{font-size:12px}
+body .app .top-actions{margin:0;gap:10px;flex-wrap:wrap}
+body .app #cloudState{font-size:12px}
 }
 @media(max-width:560px){
 #agenda .pinc-agenda-stat svg{display:none}
@@ -105,3 +105,73 @@
 #agenda #agendaList .cell strong{font-size:14px}
 #agenda #agendaList .stage-name>.pinc-stage-status{display:flex!important;width:fit-content}
 }
+body .app .topbar{min-height:62px;padding-block:9px}
+body .app .topbar h1{font-size:16px}
+body .app #cloudState{font-size:12px}
+body .app .topbar #agendaViewPath{white-space:pre-wrap}
+body .app .sidebar .nav b{font-size:13px}
+body .app .main .content .view .page-head h2,#agenda .page-head h2{font-size:23px;line-height:1.25}
+body .app .content .view .page-head p,#agenda #pincAgendaContext{font-size:13px}
+body .app .main .view .panel-head h3,body .app .main .view .card h3{font-size:16px}
+body .app .main .view :is(td,th,.btn,label),#agenda .head-actions>.btn,#agenda .segment button,#agenda .pinc-agenda-control label,#agenda .pinc-agenda-columns,#agenda .pinc-agenda-search input{font-size:13px}
+#agenda #agendaList .stage-name strong{font-size:14px}
+#agenda #agendaList .cell strong{font-size:13px}
+#agenda #agendaList .stage-name>span:not(.pinc-stage-status){font-size:12px}
+#agenda .pinc-agenda-stat>strong{font-size:20px}
+#agenda .pinc-agenda-stat>span{font-size:13px}
+#agenda #pincAgendaStats{padding-block:15px}
+#agenda #pincAgendaToolbar{padding:15px 18px}
+#agenda .agenda-row .num{font-size:14px}
+#agenda .segment button{min-height:38px}
+body .app .main:has(#calendario.active){background:white}
+#calendario :is(.pinc-cal-head,.pinc-cal-stats,.pinc-month-summary,.pinc-month-legend,.pinc-cal-upcoming),#calendario .pinc-month-header>div:first-child,#calendario [hidden]{display:none!important}
+#calendario .pinc-month-layout{display:block;margin:0}
+#calendario .pinc-month-board{background:white;border:0;box-shadow:none;padding:0;overflow:visible}
+#calendario .pinc-month-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 22px;flex-direction:row}
+#calendario .pinc-month-nav{display:flex;align-items:center;gap:9px;width:auto;flex-wrap:wrap}
+#calendario #pincMonthLabel{order:-1;text-align:left;min-width:0;margin-right:14px;font-size:clamp(21px,2vw,30px);font-weight:760;letter-spacing:-.04em;text-transform:none;white-space:nowrap;color:#18182a}
+#calendario .pinc-month-nav button{background:white;color:#32313d;border:1px solid #dddde6;border-radius:9px;height:36px;width:36px;font-size:22px;padding:0;display:grid;place-items:center}
+#calendario .pinc-month-nav .pinc-month-today{order:2;width:auto;padding:0 17px;font-size:13px}
+#calendario .pinc-month-nav button:hover{background:#f3edff}
+#calendario #pincCalendarTopNew{background:#6900cf;color:white;padding:11px 20px;border-radius:10px;box-shadow:none;font-size:14px}
+#calendario .pinc-month-scroller{overflow:visible}
+#calendario .pinc-month-weekdays,#calendario #pincMonthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;min-width:0;margin:0;padding:0}
+#calendario .pinc-month-weekdays span{color:#62616c;font-size:13px;text-transform:uppercase;text-align:center;padding:13px 0;background:white}
+#calendario #pincMonthGrid{border-bottom:1px solid #dedfe6}
+#calendario #pincMonthGrid .pinc-month-day{display:flex;flex-flow:column nowrap;justify-content:flex-start;align-items:flex-start;gap:4px;min-height:clamp(89px,calc((100dvh - 244px)/5),155px);height:auto;padding:7px 10px;border:0;border-top:1px solid #dedfe6;border-left:1px solid #dedfe6;border-radius:0;background:white;box-shadow:none;transform:none;min-width:0;opacity:1}
+#calendario #pincMonthGrid .pinc-month-day:nth-child(7n+1){border-left:none}
+#calendario #pincMonthGrid .pinc-month-day:is(:hover,:focus-visible){background:#f7f4ff}
+#calendario:has(#dayInfo:not([hidden])) #pincMonthGrid .is-selected{box-shadow:inset 0 0 0 2px #9358cf}
+#calendario #pincMonthGrid .pinc-month-day-number{display:grid;place-items:center;border-radius:50%;width:28px;height:28px;min-width:0;padding:0;font-size:15px;font-weight:650;color:#191727;background:none}
+#calendario #pincMonthGrid .is-outside .pinc-month-day-number{color:#95949b}
+#calendario #pincMonthGrid .is-today .pinc-month-day-number{background:#6e00d6;color:white}
+#calendario #pincMonthGrid .pinc-month-entry{display:flex;align-items:center;gap:7px;line-height:1.3;font-size:13px;font-weight:500;background:none;color:#262434;border:0;padding:0 0 0 6px;height:auto;white-space:normal;overflow-wrap:anywhere;max-width:100%;text-align:left}
+#calendario #pincMonthGrid .pinc-month-entry:before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#bd7500}
+#calendario #pincMonthGrid .efetivos:before{background:#7100cf}
+#calendario #pincMonthGrid .aprendizes:before{background:#087eea}
+#calendario #pincMonthGrid .estagiarios:before{background:#008669}
+#calendario #dayInfo,#calendario #pincCalendarEditor{position:relative;top:auto;padding:18px;margin:0 0 16px;scroll-margin-top:90px;border:1px solid #e1d8f1;background:#faf8ff;border-radius:14px;box-shadow:none}
+#calendario .day-close{float:right;background:transparent;color:#413356;font-size:22px;border:0;width:34px;height:34px;cursor:pointer}
+#calendario .cal-history{margin:16px 0;font-size:13px;color:#5e20a5}
+#calendario .cal-history summary{cursor:pointer;font-weight:650;padding:8px 0}
+#calendario .cal-history .pinc-month-jump{display:flex;margin:10px 0}
+@media(max-width:900px){
+#calendario #pincMonthGrid .pinc-month-day{min-height:74px;padding:5px}
+#calendario #pincMonthGrid .pinc-month-entry{font-size:11px;padding:0;gap:4px}
+#calendario .pinc-month-header{margin-bottom:10px}
+body .app .main .content .view .page-head h2{font-size:21px}
+}
+@media(max-width:720px){
+#calendario .pinc-month-nav{width:100%;gap:5px}
+#calendario #pincMonthLabel{flex:1 1 155px;font-size:18px;margin-right:0}
+#calendario .pinc-month-nav .pinc-month-today{padding:0 9px}
+#calendario .pinc-month-weekdays span{font-size:10px}
+#calendario #pincMonthGrid .pinc-month-day{display:flex;flex-flow:row wrap;align-content:flex-start;justify-content:center;gap:3px;padding:4px 0;min-height:65px}
+#calendario #pincMonthGrid .pinc-month-day-number{margin-inline:calc(50% - 13px);width:26px;height:26px;font-size:13px}
+#calendario #pincMonthGrid .pinc-month-entry{font-size:0;gap:0}
+#calendario #pincMonthGrid .pinc-month-more{font-size:0}
+#calendario #pincMonthGrid .pinc-month-more:after{content:"+";font-size:12px}
+#calendario .pinc-month-board .pinc-month-legend{display:flex!important;font-size:11px;gap:9px;flex-wrap:wrap}
+}
+#calendario .pinc-month-dot.efetivos{background:#7100cf}#calendario .pinc-month-dot.aprendizes{background:#087eea}#calendario .pinc-month-dot.estagiarios{background:#008669}
+#calendario #pincMonthGrid .pinc-month-day:focus-visible{outline:2px solid #6600cc;outline-offset:-2px}

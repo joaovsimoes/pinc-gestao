@@ -474,7 +474,7 @@ body .app{--muted:#59657b;--line:#e3e6f0;background:#f6f7fb;color:#191c35}
 #registryCloudLocations:empty,#registryRecoverButton[hidden],#welcomeRecoverButton[hidden]{display:none!important}
 #registryRecoverButton:not([hidden]),#welcomeRecoverButton:not([hidden]){display:inline-flex!important;background:#6024c7;color:white;min-height:46px}
 @media(max-width:720px){#registryCloudPanel{padding:14px}#registryRecoverButton:not([hidden]){width:100%;white-space:normal}}
-</style><link rel="stylesheet" href="agenda-pinc.css?v=30dez1"></head><body>
+</style><link rel="stylesheet" href="agenda-pinc.css?v=30dez2"></head><body>
 <div class="app">
 <aside class="sidebar">
   <div class="brand"><img src="/pinc-marca.webp" onclick="parent.PINC_NAV('home')" style="cursor:pointer" alt="PINC"></div>
@@ -513,7 +513,7 @@ body .app{--muted:#59657b;--line:#e3e6f0;background:#f6f7fb;color:#191c35}
   <div class="agenda-layout"><div class="card agenda-table"><div id="agendaList"></div></div></div>
 </section>
 <section class="view" id="calendario">
- <div class="page-head pinc-cal-head"><div><h2>Calendário de PINCs</h2><p>Organize os períodos de integração e controle os dias de acesso aos portais.</p></div><div class="pinc-cal-header-actions"><div class="pinc-cal-context"><span class="pinc-cal-location" id="pincDaysLocation">Anápolis</span><span class="pinc-cal-today" id="pincDaysTodayStatus">Consultando...</span></div><button type="button" class="btn primary" id="pincCalendarTopNew" onclick="pincPrepareSelectedDate()">+ Novo PINC</button></div></div>
+ <div class="page-head pinc-cal-head"><div><h2>Calendário de PINCs</h2><p>Organize os períodos de integração e controle os dias de acesso aos portais.</p></div><div class="pinc-cal-header-actions"><div class="pinc-cal-context"><span class="pinc-cal-location" id="pincDaysLocation">Anápolis</span><span class="pinc-cal-today" id="pincDaysTodayStatus">Consultando...</span></div></div></div>
  <div class="pinc-cal-stats"><div><span>PINCs cadastrados</span><strong id="pincDaysTotal">—</strong><small>Na localidade selecionada</small></div><div><span>Próximo PINC</span><strong id="pincDaysNext">—</strong><small id="pincDaysNextType">Nenhum evento futuro</small></div><div><span>Acesso aos portais</span><strong id="pincDaysAccess">Verificando</strong><small>Conforme as datas cadastradas</small></div></div>
  <div class="pinc-month-layout">
   <div class="card pinc-month-board">
@@ -523,17 +523,14 @@ body .app{--muted:#59657b;--line:#e3e6f0;background:#f6f7fb;color:#191c35}
         <button type="button" class="pinc-month-today" onclick="pincGoToToday()">Hoje</button>
         <button type="button" class="pinc-month-nav-btn" onclick="pincMoveMonth(-1)" aria-label="Mês anterior" title="Mês anterior">‹</button>
         <strong id="pincMonthLabel">Carregando...</strong>
-        <button type="button" class="pinc-month-nav-btn" onclick="pincMoveMonth(1)" aria-label="Próximo mês" title="Próximo mês">›</button><label class="pinc-month-jump" title="Ir para outro mês">Ir para <input type="month" id="pincCalendarMonthJump" aria-label="Selecionar mês e ano" onchange="pincJumpMonth(this.value)"></label>
-      </div>
+        <button type="button" class="pinc-month-nav-btn" onclick="pincMoveMonth(1)" aria-label="Próximo mês" title="Próximo mês">›</button>
+      </div><button type="button" class="btn primary" id="pincCalendarTopNew" onclick="pincPrepareSelectedDate()">+ Novo PINC</button>
     </div>
-    <div class="pinc-month-scroller">
-      <div class="pinc-month-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
-      <div id="pincMonthGrid" class="pinc-month-grid" role="group" aria-label="Datas do calendário PINC"></div>
-    </div>
-    <div class="pinc-month-summary" id="pincMonthSummary">Consultando integrações do mês...</div>
-    <div class="pinc-month-legend"><span><i class="pinc-month-dot efetivos"></i>Efetivos</span><span><i class="pinc-month-dot aprendizes"></i>Aprendizes</span><span><i class="pinc-month-dot estagiarios"></i>Estagiários</span><span><i class="pinc-month-dot unknown"></i>Não informado</span></div>
-  </div>
-  <aside class="card pinc-month-detail" aria-live="polite">
+    <div class="card pinc-cal-panel" id="pincCalendarEditor" hidden><div class="pinc-cal-panel-head"><div><h3 id="pincCalendarFormTitle">Cadastrar PINC</h3><p>Defina o público e o período de realização. Cada integração será um único registro.</p></div><span class="pinc-cal-location-note">Localidade: <b id="pincDaySelectedLocation">Anápolis</b></span></div>
+ <div class="pinc-cal-fields"><div class="field"><label for="pincDayAudience">Tipo de PINC *</label><select id="pincDayAudience"><option value="">Selecione o público</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option></select></div><div class="field"><label for="pincDayFrom">Data inicial *</label><input type="date" id="pincDayFrom" onchange="syncPincDayRange()"></div><div class="field"><label for="pincDayUntil">Data final *</label><input type="date" id="pincDayUntil"></div><div class="field"><label id="pincExpectedLabel" for="pincExpected">Participantes previstos</label><input id="pincExpected" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 120" oninput="showRoomForecast()"></div></div><div id="pincForecast" class="plan-box" hidden></div>
+ <div class="pinc-cal-form-footer"><span id="pincDaysPreview">O acesso ficará disponível nas datas cadastradas, no horário de Brasília.</span><div class="pinc-cal-buttons"><button type="button" class="btn secondary" id="pincDaysCancelEdit" onclick="cancelEditPincEvent()" style="display:none">Cancelar edição</button><button type="button" class="btn primary" id="pincDaysSave" onclick="registerPincDays()">+ Cadastrar PINC</button></div></div></div>
+ 
+    <aside class="card pinc-month-detail" aria-live="polite" id="dayInfo" hidden tabindex="-1"><button class="day-close" aria-label="Fechar detalhes" onclick="this.parentElement.hidden=true">×</button>
     <div class="pinc-month-detail-label">DIA SELECIONADO</div>
     <h3 id="pincSelectedDayLabel">Selecione um dia</h3>
     <p id="pincSelectedDayCount">Consulte as integrações programadas.</p>
@@ -541,13 +538,18 @@ body .app{--muted:#59657b;--line:#e3e6f0;background:#f6f7fb;color:#191c35}
     <div class="pinc-cal-upcoming" id="pincMonthUpcoming"></div>
     <button type="button" class="btn secondary pinc-month-new" onclick="pincPrepareSelectedDate()" id="pincMonthNewButton">+ Cadastrar PINC neste dia</button>
   </aside>
+    <div class="pinc-month-scroller">
+      <div class="pinc-month-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+      <div id="pincMonthGrid" class="pinc-month-grid" role="group" aria-label="Datas do calendário PINC"></div>
+    </div>
+    <div class="pinc-month-summary" id="pincMonthSummary">Consultando integrações do mês...</div>
+    <div class="pinc-month-legend"><span><i class="pinc-month-dot efetivos"></i>Efetivos</span><span><i class="pinc-month-dot aprendizes"></i>Aprendizes</span><span><i class="pinc-month-dot estagiarios"></i>Estagiários</span><span><i class="pinc-month-dot unknown"></i>Não informado</span></div>
+  </div>
+  
 </div>
-<div class="card pinc-cal-panel" id="pincCalendarEditor"><div class="pinc-cal-panel-head"><div><h3 id="pincCalendarFormTitle">Cadastrar PINC</h3><p>Defina o público e o período de realização. Cada integração será um único registro.</p></div><span class="pinc-cal-location-note">Localidade: <b id="pincDaySelectedLocation">Anápolis</b></span></div>
- <div class="pinc-cal-fields"><div class="field"><label for="pincDayAudience">Tipo de PINC *</label><select id="pincDayAudience"><option value="">Selecione o público</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option></select></div><div class="field"><label for="pincDayFrom">Data inicial *</label><input type="date" id="pincDayFrom" onchange="syncPincDayRange()"></div><div class="field"><label for="pincDayUntil">Data final *</label><input type="date" id="pincDayUntil"></div><div class="field"><label id="pincExpectedLabel" for="pincExpected">Participantes previstos</label><input id="pincExpected" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex. 120" oninput="showRoomForecast()"></div></div><div id="pincForecast" class="plan-box" hidden></div>
- <div class="pinc-cal-form-footer"><span id="pincDaysPreview">O acesso ficará disponível nas datas cadastradas, no horário de Brasília.</span><div class="pinc-cal-buttons"><button type="button" class="btn secondary" id="pincDaysCancelEdit" onclick="cancelEditPincEvent()" style="display:none">Cancelar edição</button><button type="button" class="btn primary" id="pincDaysSave" onclick="registerPincDays()">+ Cadastrar PINC</button></div></div></div>
- <div class="card pinc-cal-panel"><div class="pinc-cal-panel-head"><div><h3>PINCs cadastrados</h3><p>Um registro por evento, mesmo quando ele acontece em dois ou mais dias.</p></div><div class="pinc-cal-filters"><select id="pincDaysFilter" aria-label="Filtrar por situação" onchange="renderPincDays()"><option value="all">Todos os períodos</option><option value="future">Hoje e próximos</option><option value="past">Concluídos</option></select><select id="pincDaysFilterAudience" aria-label="Filtrar por público" onchange="renderPincDays()"><option value="all">Todos os públicos</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option><option value="unknown">Não informado</option></select></div></div>
+<details class="cal-history"><summary>Consultar PINCs cadastrados</summary><label class="pinc-month-jump" title="Ir para outro mês">Ir para <input type="month" id="pincCalendarMonthJump" aria-label="Selecionar mês e ano" onchange="pincJumpMonth(this.value)"></label><div class="card pinc-cal-panel"><div class="pinc-cal-panel-head"><div><h3>PINCs cadastrados</h3><p>Um registro por evento, mesmo quando ele acontece em dois ou mais dias.</p></div><div class="pinc-cal-filters"><select id="pincDaysFilter" aria-label="Filtrar por situação" onchange="renderPincDays()"><option value="all">Todos os períodos</option><option value="future">Hoje e próximos</option><option value="past">Concluídos</option></select><select id="pincDaysFilterAudience" aria-label="Filtrar por público" onchange="renderPincDays()"><option value="all">Todos os públicos</option><option value="efetivos">Efetivos</option><option value="aprendizes">Aprendizes</option><option value="estagiarios">Estagiários</option><option value="unknown">Não informado</option></select></div></div>
  <div class="pinc-cal-table-wrap"><table class="pinc-cal-table"><thead><tr><th>Período</th><th>Tipo de PINC</th><th>Duração</th><th>Situação</th><th>Ações</th></tr></thead><tbody id="pincDaysList"><tr><td colspan="5" class="pinc-cal-empty">Consultando calendário online...</td></tr></tbody></table></div>
- <div class="pinc-cal-sync"><span class="pinc-cal-dot"></span><span id="pincDaysSyncStatus" aria-live="polite">Consultando datas no Firebase.</span></div></div>
+ </div></details><div class="pinc-cal-sync"><span class="pinc-cal-dot"></span><span id="pincDaysSyncStatus" aria-live="polite">Consultando datas no Firebase.</span></div>
 </section>
 <section class="view" id="registros">
   <div class="page-head">
@@ -2096,6 +2098,7 @@ function pincSelectDate(day){
   try{window.PINC_DATES.range(day,day)}catch(e){return}
   pincSelectedDate=day;pincMonthCursor=day.slice(0,7);pincMonthInitialized=true;
   renderPincMonth();
+  const panel=g('dayInfo');panel.hidden=false;panel.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
 }
 function pincPrepareSelectedDate(){
   if(!calendarPermission())return toast('Este perfil não pode cadastrar PINCs.');
@@ -2105,6 +2108,7 @@ function pincPrepareSelectedDate(){
   if(g('pincDayUntil'))g('pincDayUntil').value=pincSelectedDate;
   g('pincExpected').value='';if(g('pincDayAudience'))g('pincDayAudience').value='';
   renderPincDays();
+  g('dayInfo').hidden=true;g('pincCalendarEditor').hidden=false;
   g('pincCalendarEditor')?.scrollIntoView?.({behavior:'smooth',block:'start'});
   g('pincDayAudience')?.focus?.();
 }
@@ -2142,7 +2146,7 @@ function renderPincMonth(){
   const title=new Intl.DateTimeFormat('pt-BR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(selected);
   if(g('pincSelectedDayLabel'))g('pincSelectedDayLabel').textContent=title;
   if(g('pincSelectedDayCount'))g('pincSelectedDayCount').textContent=!pincDaysLoaded?'Consultando datas...':
-    chosen.length?chosen.length+' integração'+(chosen.length===1?'':'ões')+' programada'+(chosen.length===1?'':'s')+' para este dia.':'Nenhum PINC cadastrado neste dia.';
+    chosen.length?chosen.length+(chosen.length===1?' integração':' integrações')+' programada'+(chosen.length===1?'':'s')+' para este dia.':'Nenhum PINC cadastrado neste dia.';
   const list=g('pincSelectedDayEvents');
   if(list){
     list.innerHTML=!pincDaysLoaded?'<div class="pinc-month-empty">Carregando calendário...</div>':
@@ -2180,7 +2184,7 @@ function renderPincDays(){
     g('pincDaysSave').disabled=!pincDaysLoaded||pincDaysMutating;
     g('pincDaysSave').textContent=pincDaysEditing?'Salvar alterações':'+ Cadastrar PINC';
   }
-  if(g('pincDaysCancelEdit'))g('pincDaysCancelEdit').style.display=pincDaysEditing?'':'none';
+  if(g('pincDaysCancelEdit')){g('pincDaysCancelEdit').style.display='';g('pincDaysCancelEdit').textContent='Cancelar';g('pincDaysCancelEdit').disabled=pincDaysMutating;}
   if(g('pincCalendarFormTitle'))g('pincCalendarFormTitle').textContent=pincDaysEditing?'Editar PINC':'Cadastrar PINC';
   showRoomForecast();for(const field of ['pincDayFrom','pincDayUntil','pincDayAudience','pincExpected'])if(g(field))g(field).disabled=!canEdit||pincDaysMutating;
   const from=g('pincDayFrom')?.value||'',until=g('pincDayUntil')?.value||from;
@@ -2225,6 +2229,7 @@ function syncPincDayRange(){
   renderPincDays();
 }
 function cancelEditPincEvent(){
+  g('dayInfo').hidden=true;g('pincCalendarEditor').hidden=true;
   pincDaysEditing=null;
   g('pincExpected').value='';if(g('pincDayAudience'))g('pincDayAudience').value='';
   if(g('pincDayFrom'))g('pincDayFrom').value=window.PINC_DATES.today();
@@ -2240,6 +2245,7 @@ function editPincEvent(encoded){
   if(g('pincDayUntil'))g('pincDayUntil').value=event.end;
   if(g('pincDayAudience'))g('pincDayAudience').value=event.audience||'';
   renderPincDays();
+  g('dayInfo').hidden=true;g('pincCalendarEditor').hidden=false;
   g('pincCalendarEditor')?.scrollIntoView?.({behavior:'smooth',block:'start'});
   g('pincDayAudience')?.focus?.();
 }
@@ -2400,6 +2406,15 @@ window.PINC_REFRESH_NOTIFICATION_BADGE=function(count){
   const n=Math.max(0,Math.round(Number(count)||0));badge.hidden=n===0;badge.textContent=n>99?'99+':String(n);
   const btn=document.getElementById('pincAdminNotice');if(btn)btn.title=n?n+' avisos não lidos do PINC':'Ver histórico de avisos do PINC';
 };
+const syncSectionName=()=>{
+ const section=document.querySelector('.content>.view.active');
+ const button=Array.from(document.querySelectorAll('.nav [data-view]')).find(el=>el.dataset.view===section?.id);
+ const name=button?.querySelector('b')?.textContent||section?.querySelector('h2')?.textContent||'Agenda';
+ g('agendaViewPath').textContent='  /  '+name.trim();
+};
+const sectionWatcher=new MutationObserver(syncSectionName);
+document.querySelectorAll('.content>.view').forEach(section=>sectionWatcher.observe(section,{attributes:true,attributeFilter:['class']}));
+syncSectionName();
 renderLocationSelect();applyManagementAccessProfile();window.PINC_PROFILE?.init();hydrateSettings();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);renderAgenda();renderAbs();renderReports();renderSettingsLists();setInterval(renderLiveProgress,1000);setInterval(renderReports,1500);initSharedCloud();initPortalRegistration();initPincDays();setInterval(()=>{if(document.querySelector("#calendario.view.active"))renderPincDays()},60000);
 </script><script src="/pinc-kits.js?v=20261211-1"></script><script src="/pinc-mobile.js?v=20261202-3"></script>
 </body></html>
