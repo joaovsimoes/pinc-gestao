@@ -9,6 +9,12 @@
     if (parent) parent.appendChild(node);
     return node;
   }
+  function icon(path,size=20){
+    return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+  }
+  const clock='M12 2a10 10 0 1 0 .01 20A10 10 0 0 0 12 2 M12 6v6l4 2';
+  const symbols=['M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',clock,'M3 5h18v16H3zM7 3v4M17 3v4M3 10h18','M9 2h6M12 2v3M12 6a8 8 0 1 0 .01 16A8 8 0 0 0 12 6M12 10v4M18 8l2-2'];
+  const commands=['M3 21l1-5L17 3a2 2 0 0 1 4 4L8 20zM15 5l4 4',clock,'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7'];
   function setup() {
     const view = get('agenda');
     if (!view || get('pincAgendaToolbar')) return;
@@ -19,11 +25,11 @@
 
     const context = create('div', 'pinc-agenda-context', view);
     context.id = 'pincAgendaContext';
-    head.after(context);
+    head.firstElementChild.appendChild(context);
 
     const toolbar = create('div', 'pinc-agenda-toolbar', view);
     toolbar.id = 'pincAgendaToolbar';
-    context.after(toolbar);
+    head.after(toolbar);
     const selectors = create('div', 'pinc-agenda-selectors', toolbar);
     [['audienceSeg', 'Público'], ['daySeg', 'Dia da integração'], ['shiftSeg', 'Turno']].forEach(([id, title]) => {
       const section = create('div', 'pinc-agenda-control', selectors);
@@ -53,10 +59,11 @@
     stats.id = 'pincAgendaStats';
     toolbar.after(stats);
     [['Etapas programadas', 'pincAgendaCount', 'na agenda selecionada'],
-     ['Primeiro horário', 'pincAgendaStart', 'início previsto'],
-     ['Último horário', 'pincAgendaEnd', 'término previsto'],
-     ['Tempo total', 'pincAgendaDuration', 'soma das durações']].forEach(([title, id, description]) => {
+     ['Início', 'pincAgendaStart', 'início previsto'],
+     ['Término', 'pincAgendaEnd', 'término previsto'],
+     ['Tempo total', 'pincAgendaDuration', 'soma das durações']].forEach(([title, id, description],index) => {
       const item = create('div', 'pinc-agenda-stat', stats);
+      item.innerHTML=icon(symbols[index],32);
       const name = create('span', '', item);
       name.textContent = title;
       const number = create('strong', '', item);
@@ -68,7 +75,7 @@
 
     const columns = create('div', 'pinc-agenda-columns', table);
     columns.setAttribute('aria-hidden', 'true');
-    ['#', 'Etapa e responsável', 'Horário', 'Duração', 'Ações'].forEach(name => {
+    ['#', 'Etapa e responsável', 'Horário', 'Duração', 'Status', 'Ações'].forEach(name => {
       const label = create('span', '', columns);
       label.textContent = name;
     });
@@ -117,6 +124,11 @@
     const stages = Array.isArray(context?.rows) ? context.rows : [];
     const audience = context?.audience === 'aprendizes' ? 'Aprendizes' : context?.audience === 'estagiarios' ? 'Estagiários' : 'Efetivos';
     const period = context?.audience === 'estagiarios' ? 'Horário único' : context?.period;
+    const user=window.parent.PINC_AUTH_USER;
+    if(user&&get('agName')){
+      get('agName').textContent=user.name||user.username;
+      get('agRole').textContent=user.profileName||user.profile;
+    }
     const where = [context?.location, audience, period].filter(Boolean).join('  •  ');
     const contextEl = get('pincAgendaContext');
     if (contextEl) contextEl.textContent = where;
@@ -145,12 +157,14 @@
         const status = create('span', 'pinc-stage-status' + (actual.end ? ' done' : actual.start ? ' started' : ''), meta);
         status.textContent = actual.end ? 'Concluída' : actual.start ? 'Em andamento' : 'Planejada';
       }
+      const badge=meta?.querySelector('.pinc-stage-status');
+      if(badge&&!row.querySelector(':scope > .pinc-stage-status'))row.insertBefore(badge.cloneNode(true),row.querySelector('.row-actions'));
       const time = row.querySelector('.cell');
       const help = time?.querySelector('span');
-      if (help && endClock(stage) !== '—') help.textContent = 'até ' + endClock(stage) + ' • previsto';
+      if (help && endClock(stage) !== '—') time.querySelector('strong').textContent = stage[2]+' – '+endClock(stage);
       const actions = row.querySelectorAll('.row-actions button');
       const labels = ['Editar etapa ' + title, 'Registrar horário realizado de ' + title, 'Excluir etapa ' + title];
-      actions.forEach((button, j) => { button.setAttribute('aria-label', labels[j] || 'Ação da etapa'); });
+      actions.forEach((button, j) => { if(commands[j])button.innerHTML=icon(commands[j]);button.setAttribute('aria-label', labels[j] || 'Ação da etapa'); });
     });
     filter();
   }
