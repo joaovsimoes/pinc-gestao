@@ -75,44 +75,40 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
 <script src="pinc-calendar.js?v=20261123-events-2"></script>
 <link rel="stylesheet" href="/pinc-mobile.css?v=20261202-2">
 <style>
-#homeView{overflow:auto!important}
-#homeView .home-shell{height:auto;min-height:100%;display:flex;flex-direction:column;background:radial-gradient(ellipse at 0 12%,#eee7ff,transparent 53%),radial-gradient(ellipse at 100% 90%,#fce9f5,transparent 51%),#fafaff}
-#homeView .home-top,#homeView .home-foot,.home-content{width:min(88%,1320px);margin:auto;padding:0;background:transparent;border:0}
-#homeView .home-top{min-height:84px}
-#homeView .home-brand{gap:10px}
-#homeView .home-brand:after{content:"PINC";font-size:24px;font-weight:800;letter-spacing:-1px;color:#171333}
-#homeView .home-logo{width:46px;height:46px}
-#homeView .home-foot{min-height:64px;border-top:1px solid #deddea;color:#575870}
-.home-foot span+span,.home-backgrounds,#homeView .access-card:after,#homeView .access-card:before{display:none}
-#homeView .home-content{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:6%;padding:36px 0}
-#homeView .home-main{align-items:flex-start;text-align:left;padding:0}
-#homeView .home-kicker{font-size:12px;letter-spacing:.15em;color:#7125bd;margin-bottom:18px}
-#homeView .copy h1{font-size:clamp(40px,4.25vw,66px);line-height:1.09;text-wrap:balance}
-#homeView .home-description{white-space:normal;font-size:clamp(17px,1.3vw,20px);max-width:46ch;margin:22px 0 0;color:#555670}
-.home-description br{display:none}
-#homeView .home-slider-controls{margin:24px 0 0}
-#homeView .access{width:100%;grid-template-columns:1fr;gap:16px;min-width:0}
-#homeView .access-card{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;gap:6px 20px;min-height:136px;align-content:center;padding:24px 74px 24px 26px;border-radius:22px;background:white;border:1px solid #e7e4ef;box-shadow:0 8px 28px #37235d09}
-#homeView .access-card:hover,#homeView .access-card:focus-within{border-color:var(--accent);box-shadow:0 12px 32px #37235d14}
-#homeView .access-icon{grid-row:1/3;align-self:center;width:58px;height:58px;border-radius:18px}
-#homeView .access-card h2{margin:0;font-size:23px}
-#homeView .access-card p{max-width:none;padding:0;font-size:16px;color:#565770;line-height:1.4}
-#homeView .card-arrow{top:calc(50% - 18px);right:22px;width:36px;height:36px;background:#f7f7fb;color:var(--accent);box-shadow:none}
-@media(max-width:900px){
-#homeView .home-content{display:flex;flex-direction:column;justify-content:center;gap:20px;padding:14px 0 28px;max-width:570px}
-#homeView .home-top{min-height:60px}
-#homeView .home-main{width:100%;min-height:0;align-items:center;text-align:center}
-#homeView .copy h1{font-size:clamp(27px,7vw,42px)}
-#homeView .home-kicker{font-size:10px;margin-bottom:10px}
-#homeView .home-description{display:none}
-#homeView .home-slider-controls{margin-top:10px}
-#homeView .access{gap:12px}
-#homeView .access-card{padding:18px 44px 18px 15px;min-height:108px;gap:4px 12px;border-radius:17px}
-#homeView .access-icon{width:40px;height:40px;border-radius:12px}
-#homeView .access-card h2{font-size:19px}
-#homeView .access-card p{font-size:14px}
-#homeView .card-arrow{right:9px;width:26px;height:26px;top:calc(50% - 13px)}
-#homeView .home-foot{font-size:11px;text-align:center;justify-content:center}
+#homeView{height:100vh;height:100dvh;overflow:auto!important;grid-template-columns:100%;grid-template-rows:auto}
+#homeView .home-shell{width:100%;height:auto;min-height:100%;display:flex;flex-direction:column;background:#faf8fd;color:#30113e;font-family:"Segoe UI",system-ui,sans-serif}
+.pi-width{width:min(90%,1720px);margin-inline:auto}
+.pi-head{background:white;border-bottom:1px solid #e8e3ec}
+.pi-head>.pi-width{display:flex;align-items:center;min-height:clamp(74px,9vh,94px);gap:clamp(20px,2.2vw,42px);color:#695f74;font-size:clamp(14px,1vw,18px)}
+.pi-head img{width:clamp(154px,10.8vw,208px);height:auto}
+.pi-head strong{display:block;color:#30113e;font-size:1.14em;margin-bottom:4px}
+.pi-head img+div{padding-left:1.5em;border-left:1px solid #dfdce3;font-size:.9em}
+.pi-head span{margin-left:auto;color:#614078}
+.pi-body{margin-block:auto;padding-block:clamp(30px,5vh,72px)}
+.pi-hero{display:grid;grid-template-columns:1.06fr 1fr;align-items:center;margin-bottom:clamp(18px,1.3vw,26px)}
+.pi-hero b{color:#7200c5;letter-spacing:.14em;text-transform:uppercase;font-size:clamp(12px,.92vw,18px)}
+#homeView .pi-hero h1{font-size:clamp(34px,4.07vw,78px);letter-spacing:-.055em;font-weight:750;line-height:1.12;margin:.3em 0;color:#30113e}
+.pi-hero p{font-size:clamp(17px,1.28vw,25px);margin:0;color:#695f74}
+.pi-photo{width:83%;height:clamp(210px,min(22vw,37vh),380px);margin:auto;position:relative;overflow:hidden;border-radius:0 0 32px 32px}
+.pi-photo:before{content:"";position:absolute;inset:17% 0 0;background:linear-gradient(115deg,#eadcff,#c8a3ff);border-radius:50% 50% 0 0 / 52% 52% 0 0}
+.pi-photo img{position:absolute;top:0;left:50%;transform:translateX(-50%);height:192%;width:auto;max-width:none}
+.pi-links{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,1.25vw,24px)}
+.pi-links button{--tone:#7400ce;--tint:#f1e7ff;display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 8px;position:relative;text-align:left;font:inherit;color:inherit;background:white;border:1px solid #e1daea;border-radius:clamp(20px,1.5vw,30px);padding:clamp(16px,1.1vw,22px);box-shadow:0 6px 20px #38135505;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.pi-links button:nth-child(2){--tone:#b60070;--tint:#ffebf5}
+.pi-links button:last-child{--tone:#52009e;--tint:#eee8fa}
+.pi-links button:hover,.pi-links button:focus-visible{border-color:var(--tone);box-shadow:0 7px 24px #42107015}
+.pi-links svg{box-sizing:border-box;width:clamp(44px,3vw,58px);height:auto;aspect-ratio:1;background:var(--tint);stroke:var(--tone);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;padding:10px;border-radius:30%}
+.pi-links svg:last-child{grid-area:1/2/3/3;background:var(--tone);stroke:white;border-radius:50%;padding:13px}
+.pi-links strong{font-size:clamp(24px,1.93vw,37px);letter-spacing:-.045em;line-height:1.2}
+.pi-links span{grid-column:1/-1;font-size:clamp(15px,.95vw,18px);line-height:1.4;color:#695f74}
+.pi-end{border-top:1px solid #ebe6ef;text-align:center;color:#695f74;font-size:clamp(13px,.86vw,16px);padding:12px}
+@media(max-width:800px){
+.pi-head>.pi-width{min-height:66px;gap:14px}.pi-head img{width:132px}.pi-head img+div{padding-left:14px}.pi-head span{display:none}
+.pi-body{padding-block:26px}.pi-hero{grid-template-columns:1fr;text-align:center;gap:18px;margin-bottom:14px}
+#homeView .pi-hero h1{font-size:clamp(27px,8.45vw,48px)}.pi-hero p{font-size:16px}.pi-hero b{font-size:11px}
+.pi-photo{width:min(100%,460px);height:clamp(140px,43vw,216px);border-radius:0 0 22px 22px}
+.pi-links{grid-template-columns:1fr;gap:11px}.pi-links button{grid-template-columns:auto 1fr auto;gap:3px 12px;padding:15px;border-radius:19px}
+.pi-links strong{font-size:22px}.pi-links span{grid-column:2;font-size:14px}.pi-links svg:first-child{grid-row:1/3}.pi-links svg:last-child{grid-area:1/3/3/4;width:36px;padding:9px}
 }
 </style></head>
 <body>
@@ -129,31 +125,35 @@ try{firebase.initializeApp(window.PINC_FIREBASE_CONFIG);if(firebase.analytics)fi
   </div>
 </section>
 <section id="homeView">
-  <main class="home-shell">
-    <header class="home-top">
-      <div class="home-brand">
-        <img class="home-logo" src="/pinc-symbol-transparent.png?v=1" alt="PINC">
-      </div>
-    </header>
-    <div class="home-content">
-      <div class="home-backgrounds"><div class="home-backdrop backdrop-0 is-active" aria-hidden="true"><svg class="backdrop-art" viewBox="0 0 1600 740" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="-135" cy="350" r="325" fill="none" stroke="#ecc7fb" stroke-width="90" opacity=".52"/><circle cx="1610" cy="-20" r="230" fill="none" stroke="#a9bcff" stroke-width="80" opacity=".43"/><path d="M-80 90C340 -110 320 400 770 290S1230 40 1380 190s270 90 310 95" stroke="#d2b6ff" opacity=".4"/></svg></div><div class="home-backdrop backdrop-1" aria-hidden="true"><svg class="backdrop-art" viewBox="0 0 1600 740" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="-155" cy="300" r="320" fill="none" stroke="#dcb3ff" stroke-width="90" opacity=".6"/><circle cx="1570" cy="30" r="245" fill="none" stroke="#c2a3ff" stroke-width="110" opacity=".52"/><circle cx="1450" cy="200" r="88" fill="none" stroke="#cbb7f8" stroke-width="20" opacity=".3"/><path d="M0 65C270 -80 320 330 700 315s520-30 660-190 180-170 310-130" stroke="#b899ff" opacity=".55"/></svg><span class="scene-icon scene-clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l5 2"/></svg></span></div><div class="home-backdrop backdrop-2" aria-hidden="true"><svg class="backdrop-art" viewBox="0 0 1600 740" fill="none" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><circle cx="-180" cy="115" r="300" fill="#cd9dff" opacity=".4"/><ellipse cx="180" cy="175" rx="90" ry="130" fill="#bcc5ff" opacity=".45"/><circle cx="1450" cy="280" r="110" fill="none" stroke="url(#orbit)" stroke-width="22" opacity=".5"/><defs><linearGradient id="orbit"><stop stop-color="#afbfff"/><stop offset="1" stop-color="#ed97e5"/></linearGradient></defs><path d="M-90 380C280 480 290 50 540 230s280 40 510 55 200 110 620 45" stroke="#ce9bff" opacity=".5"/></svg><span class="scene-icon scene-gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 2.2-2 .9L4.3 5.5 2.8 8l1.6 1.7-.2 2.2L2.5 13l1 2.8 2.3.2 1.6 1.6.2 2.4 2.8 1 1.3-1.7 2.2-.2 1.7 1.6 2.5-1.5-.6-2.1.9-2L21 14.5v-3l-2.2-.6-.9-2 .6-2.1L16 5.3l-1.7 1.6-2.2-.2L11 3Z"/><circle cx="11.8" cy="12" r="3.1"/></svg></span><span class="scene-icon scene-play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="m6 3 15 9-15 9Z"/></svg></span><span class="scene-icon scene-star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1c1.7 7 3.3 8.7 11 11-7.7 2.3-9.3 4-11 11C10.3 16 8.7 14.3 1 12c7.7-2.3 9.3-4 11-11Z"/></svg></span></div></div>
-      <section class="home-main" aria-labelledby="home-title">
-        <div class="copy" id="home-copy">
-          <p class="home-kicker" id="home-kicker">Integração que conecta</p>
-          <h1 id="home-title"><span id="home-heading">Tudo para o PINC</span><span class="gradient-title" id="home-accent">em um só lugar</span></h1>
-          <p class="home-description" id="home-description">Gerencie, conduza e acompanhe cada etapa do programa de integração <br>de forma simples, organizada e em tempo real.</p>
-        </div>
-        <div class="home-slider-controls" role="group" aria-label="Mensagens do portal">
-          <button class="slide-dot is-active" type="button" data-slide="0" aria-label="Mensagem 1: Tudo para o PINC" aria-current="true"></button>
-          <button class="slide-dot" type="button" data-slide="1" aria-label="Mensagem 2: Cada etapa" aria-current="false"></button>
-          <button class="slide-dot" type="button" data-slide="2" aria-label="Mensagem 3: Uma experiência conectada" aria-current="false"></button>
-          <button class="slide-pause" id="home-pause" type="button" aria-label="Pausar troca automática" title="Pausar troca automática"><span aria-hidden="true">Ⅱ</span></button>
-        </div>
-      </section>
-      <nav class="access" aria-label="Acessos do portal"><article class="access-card purple"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 2.2-2 .9L4.3 5.5 2.8 8l1.6 1.7-.2 2.2L2.5 13l1 2.8 2.3.2 1.6 1.6.2 2.4 2.8 1 1.3-1.7 2.2-.2 1.7 1.6 2.5-1.5-.6-2.1.9-2L21 14.5v-3l-2.2-.6-.9-2 .6-2.1L16 5.3l-1.7 1.6-2.2-.2L11 3Z"/><circle cx="11.8" cy="12" r="3.1"/></svg></div><h2>Gestão</h2><p>Organize agendas, registros e relatórios.</p><button type="button" class="go" onclick="PINC_LAUNCH('gestao')" aria-label="Entrar na Gestão"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card blue"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="m6 3 15 9-15 9Z"/></svg></div><h2>Facilitador</h2><p>Conduza as etapas e controle o tempo de cada atividade.</p><button type="button" class="go" onclick="PINC_LAUNCH('facilitador')" aria-label="Entrar como Facilitador"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article><article class="access-card pink"><div class="access-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1c1.7 7 3.3 8.7 11 11-7.7 2.3-9.3 4-11 11C10.3 16 8.7 14.3 1 12c7.7-2.3 9.3-4 11-11Z"/></svg></div><h2>Acolhe+</h2><p>Acompanhe a turma e confirme o acolhimento.</p><button type="button" class="go" onclick="PINC_LAUNCH('stars')" aria-label="Acessar Acolhe+"><span class="card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button></article></nav>
-    </div>
-    <footer class="home-foot"><span>PINC&nbsp; • &nbsp;Programa de Integração de Novos Colaboradores</span><span>Gestão&nbsp; • &nbsp;Facilitador&nbsp; • &nbsp;Acolhe+</span></footer>
-  </main>
+<main class="home-shell">
+<header class="pi-head"><div class="pi-width">
+<img src="/pinc-marca.webp" width="1500" height="447" alt="PINC — Programa de Integração de Novos Colaboradores">
+<div><strong>Cultura e Clima</strong>Portal integrado</div><span>Sistema PINC</span>
+</div></header>
+<div class="pi-width pi-body">
+<section class="pi-hero">
+<div><b>Cultura e Clima · Portal PINC</b>
+<h1>Bem-vindo ao PINC</h1>
+<p>Escolha seu ambiente para começar.</p></div>
+<div class="pi-photo"><img src="/pinc-dupla.webp" alt="" width="1122" height="1402" fetchpriority="high"></div>
+</section>
+<nav class="pi-links" aria-label="Acessos do portal">
+<button type="button" onclick="PINC_LAUNCH('gestao')">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>
+<strong>Gestão</strong><span>Administração e organização do PINC.</span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-6-6 6 6-6 6"/></svg></button>
+<button type="button" onclick="PINC_LAUNCH('facilitador')">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21v-3a6 6 0 0 1 12 0v3 M8 3a3.5 3.5 0 1 0 .01 7A3.5 3.5 0 0 0 8 3 M16 3a3.5 3.5 0 0 1 0 7 M17 12q5 1 5 6v3"/></svg>
+<strong>Facilitador</strong><span>Espaço de trabalho dos facilitadores.</span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-6-6 6 6-6 6"/></svg></button>
+<button type="button" onclick="PINC_LAUNCH('stars')">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C9 18 2 13 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 5-7 10-10 13Z"/></svg>
+<strong>Acolhe+</strong><span>Espaço de acolhimento do PINC.</span>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-6-6 6 6-6 6"/></svg></button>
+</nav>
+</div>
+<footer class="pi-end">© 2026 PINC · Portal integrado</footer>
+</main>
 </section>
 <aside id="pincNotificationPanel" class="pinc-event-panel" hidden aria-label="Histórico de avisos do PINC">
   <header><div><strong>Avisos do PINC</strong><p id="pincNotificationStatus">Inícios e conclusões das etapas</p></div><button type="button" onclick="PINC_TOGGLE_NOTIFICATIONS(false)" aria-label="Fechar avisos">×</button></header>
@@ -380,4 +380,4 @@ pincLoadAccessesFromCloud().then(()=>pincRestoreRememberedAccess()).catch(e=>con
     titlebarLogo.appendChild(logo);
   }
 })();
-</script><script src="portal-login.js?v=20261123-acolheplus-1"></script><script src="pinc-home.js?v=20261123-acolheplus-1"></script></body></html>
+</script><script src="portal-login.js?v=20261123-acolheplus-1"></script></body></html>
