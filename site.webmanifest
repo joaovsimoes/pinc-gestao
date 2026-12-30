@@ -7,7 +7,7 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#090909",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "/pinc-mobile-icon-192.png?v=1",
