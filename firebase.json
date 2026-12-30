@@ -4,9 +4,34 @@
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "functions/**",
+      "firestore.rules"
     ],
     "rewrites": [
+      {
+        "source": "/api/pinc-forms",
+        "function": {
+          "functionId": "pincForms",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/presença",
+        "destination": "/formulario.html"
+      },
+      {
+        "source": "/presenca",
+        "destination": "/formulario.html"
+      },
+      {
+        "source": "/presen%C3%A7a",
+        "destination": "/formulario.html"
+      },
+      {
+        "source": "/pesquisa",
+        "destination": "/formulario.html"
+      },
       {
         "source": "**",
         "destination": "/index.html"
@@ -26,5 +51,16 @@
   },
   "firestore": {
     "rules": "firestore.rules"
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs22",
+    "ignore": [
+      "node_modules",
+      ".git",
+      "*.test.js",
+      "manager.js",
+      "README.md"
+    ]
   }
 }

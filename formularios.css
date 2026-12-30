@@ -1,0 +1,41 @@
+.pf-public{margin:0;background:linear-gradient(125deg,#460659,#7300bc) top/100% 174px no-repeat,#f4f3fa;min-height:100vh;font:16px/1.5 system-ui,sans-serif}
+.pf-public .pf{max-width:620px;margin:auto;padding:24px 14px 54px}
+.pf-public header{display:flex;justify-content:center;padding:14px;background:white;border-radius:20px 20px 0 0;border-bottom:1px solid #eeeaf6}
+.pf-public .pf-card{border-radius:0 0 20px 20px;padding:clamp(18px,5vw,36px)}
+.pf,.pf *{box-sizing:border-box}
+.pf{color:#211c36;font-size:14px;line-height:1.5}
+.pf :is(h1,h2,h3,p){margin:0;overflow-wrap:anywhere}
+.pf h1,.pf h2{font-size:23px;line-height:1.25;letter-spacing:-.035em}
+.pf h3{font-size:16px}
+.pf p,.pf small{color:#656279}
+.pf .pf-tag{color:#6b06c4;letter-spacing:.08em;font-size:12px;font-weight:750;text-transform:uppercase}
+.pf .pf-card{background:white;padding:22px;border:1px solid #e2dfeb;border-radius:15px;box-shadow:0 4px 14px #28124804;min-width:0}
+.pf .pf-line,.pf .pf-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pf .pf-line{justify-content:space-between;gap:16px}
+.pf .pf-line>div:first-child{flex:1 1 210px;min-width:0}
+.pf .pf-stack,.pf form{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.pf .pf-pad{margin-top:18px}
+.pf button,.pf a.pf-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font:600 13px/1.3 system-ui;padding:10px 15px;min-height:40px;background:white;border:1px solid #dcd7e6;border-radius:10px;color:#40354f;text-decoration:none;overflow-wrap:anywhere}
+.pf button:hover,.pf a.pf-btn:hover{border-color:#6900cf;color:#6900cf}
+.pf button.pf-primary,.pf a.pf-primary{background:#6800ce;color:white;border-color:#6800ce}
+.pf button:disabled{opacity:.55;cursor:wait}
+.pf label{display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.pf :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;max-width:100%;border:1px solid #dbd6e6;padding:11px 12px;border-radius:10px;background:#fff;color:#211c36;font:inherit;font-weight:400}
+.pf :focus-visible{outline:3px solid #bca0ff;outline-offset:2px}
+.pf .pf-check{display:flex;align-items:center;gap:7px}
+.pf input[type=checkbox]{width:18px;height:18px;accent-color:#6900ce}
+.pf .pf-q{background:#f7f6fc;padding:15px;border-radius:12px}
+.pf [hidden]{display:none!important}
+.pf .pf-msg{color:#972d39;font-weight:600}
+.pf .pf-msg:empty{display:none}
+.pf .pf-code{font-size:24px;font-weight:750;color:#5700ac;letter-spacing:.03em}
+.pf .pf-qr{display:block;width:min(260px,100%);margin:auto}
+.pf .pf-scroll{overflow:auto;max-height:55vh}
+.pf table{border-collapse:collapse;min-width:100%;text-align:left}
+.pf td,.pf th{padding:10px;border-bottom:1px solid #eee;min-width:130px;max-width:320px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pf th{position:sticky;top:0;background:#f5f3fc}
+.pf-public .pf :is(input,select,textarea,button){font-size:16px;min-height:48px}
+.pf-public .pf button{width:100%}
+@media(max-width:650px){.pf .pf-card{padding:15px}.pf .pf-actions{gap:6px}.pf .pf-actions button{flex:1 auto}.pf .pf-line{align-items:stretch}}
+
+@media(min-width:901px){body .app>.sidebar{overflow-y:auto;scrollbar-width:thin}body .app>.sidebar>.nav{flex-shrink:0}}
