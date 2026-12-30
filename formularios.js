@@ -9,7 +9,7 @@ async function api(action,body={}){
  const res=await fetch('/api/pinc-forms',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({action,...body,...(uid?{uid}:{})}),cache:'no-store',referrerPolicy:'no-referrer'})
  if(!res.headers.get('content-type')?.includes('application/json'))throw Error('O serviço de formulários ainda não está disponível.')
  const data=await res.json()
- if(res.status===401){token='';if(action!=='login'){const root=document.querySelector('.view.active.pf');if(root)open(root,root.id==='presenca'?'PR':'PS')}}
+ if(res.status===401){token='';window.parent.PINC_FORM_SESSION=null}
  if(!res.ok)throw Error(data.error||'Não foi possível concluir.')
  return data
 }
@@ -78,18 +78,49 @@ function addQuestion(root){
  $(root,'[data-fields]').append(q)
  $(q,'input').focus()
 }
-function create(root,kind){
+const draftKey=kind=>'pinc-drafts-'+uid+'-'+kind
+function drafts(kind){
+ return JSON.parse(localStorage.getItem(draftKey(kind))||'[]')
+}
+function keepDraft(kind,id,data){
+ const all=drafts(kind).filter(item=>item.draftId!==id)
+ if(data)all.unshift(data)
+ localStorage.setItem(draftKey(kind),JSON.stringify(all))
+}
+function create(root,kind,draft=null){
+ const draftId=draft?.draftId||crypto.randomUUID()
  const survey=kind==='PS'
- panel(root,kind,'<div class="pf-line"><h2>'+(survey?'Nova pesquisa':'Nova lista de presença')+'</h2>'+back+'</div><form class="pf-card"><label>Título do formulário<input name="title" required maxlength="100" placeholder="Ex. PINC Efetivos – Dia 1"></label><label>Dia do PINC<input type="date" name="date" required></label><p>O link aceita respostas apenas na data escolhida, pelo horário de Brasília.</p>'+(survey?'<p>Use perguntas que preservem o anonimato. Evite solicitar dados pessoais.</p><div class="pf-stack" data-fields></div><button type="button" data-add>+ Adicionar pergunta</button>':'<div class="pf-q"><b>Nome completo e CPF</b><p>Os dois campos são obrigatórios. Cada CPF pode responder uma vez por formulário.</p></div>')+msg+'<button class="pf-primary">Criar e gerar QR Code</button></form>')
+ panel(root,kind,'<div class="pf-line"><h2>'+(survey?'Nova pesquisa':'Nova lista de presença')+'</h2>'+back+'</div><form class="pf-card"><label>Título do formulário<input name="title" required maxlength="100" placeholder="Ex. PINC Efetivos – Dia 1"></label><label>Dia do PINC<input type="date" name="date" required></label><p>O link aceita respostas apenas na data escolhida, pelo horário de Brasília.</p>'+(survey?'<p>Use perguntas que preservem o anonimato. Evite solicitar dados pessoais.</p><div class="pf-stack" data-fields></div><button type="button" data-add>+ Adicionar pergunta</button>':'<div class="pf-q"><b>Nome completo e CPF</b><p>Os dois campos são obrigatórios. Cada CPF pode responder uma vez por formulário.</p></div>')+msg+'<button class="pf-primary">'+(token?'Criar e gerar QR Code':'Salvar rascunho neste aparelho')+'</button></form>')
  if(survey){
   addQuestion(root)
   bind(root,'[data-add]',()=>addQuestion(root))
+ }
+ if(draft){
+  $(root,'[name=title]').value=draft.title
+  $(root,'[name=date]').value=draft.date
+  if(survey){
+   $(root,'[data-fields]').replaceChildren()
+   for(const item of draft.questions){
+    addQuestion(root)
+    const q=$(root,'[data-fields]').lastElementChild
+    $(q,'input').value=item.label
+    $(q,'select').value=item.type
+    $(q,'select').onchange()
+    $(q,'textarea').value=item.options
+    $(q,'[type=checkbox]').checked=item.required
+   }
+  }
  }
  $(root,'[name=title]').focus()
  bind(root,'form',async form=>{
   const data=new FormData(form)
   const questions=Array.from(form.querySelectorAll('[data-fields] .pf-q'),q=>({label:$(q,'input').value,type:$(q,'select').value,required:$(q,'[type=checkbox]').checked,options:$(q,'textarea').value}))
-  const f=await api('create',{kind,title:data.get('title'),date:data.get('date'),questions})
+  if(survey&&(!questions.length||questions.length>20))throw Error('Cadastre de 1 a 20 perguntas.')
+  const payload={kind,title:data.get('title'),date:data.get('date'),questions,draftId}
+  keepDraft(kind,draftId,payload)
+  if(!token)return open(root,kind)
+  const f=await api('create',payload)
+  keepDraft(kind,draftId,null)
   panel(root,kind,back+'<p>Formulário criado. Gerando QR Code…</p>'+msg)
   await qr(root,f)
  },'submit')
@@ -120,21 +151,20 @@ async function open(root,kind){
  if(!user?.id||![4,5].includes(Number(user.level))){root.textContent='Acesso reservado a Master e Hub.';return}
  if(uid!==user.id){uid=user.id;token=''}
  root.innerHTML='<p>Consultando formulários…</p>'
- if(!token){
-  panel(root,kind,'<h2>'+names[kind]+'</h2><form class="pf-card"><h3>Confirmar acesso</h3><p>Use a senha de formulários vinculada à sua conta de Gestão.</p><p><small>ID para habilitação: '+esc(uid)+'</small></p><label>Senha de formulários<input type="password" name="password" autocomplete="off" required></label>'+msg+'<button class="pf-primary">Entrar</button></form>')
-  bind(root,'form',async form=>{
-   const password=form.elements.password.value
-   form.reset()
-   token=(await api('login',{password})).token
-   await open(root,kind)
-  },'submit')
-  return
- }
  try{
-  const forms=await api('list',{kind})
-  panel(root,kind,'<div class="pf-line"><div><h2>'+names[kind]+'</h2><p>'+(kind==='PR'?'Uma lista e um QR Code por dia de integração.':'Formulários anônimos com perguntas personalizadas.')+'</p></div><div class="pf-actions"><button data-refresh>Atualizar</button><button class="pf-primary" data-new>+ '+(kind==='PR'?'Nova presença':'Nova pesquisa')+'</button></div></div>'+msg+(forms.length?'':'<p class="pf-card">Nenhum formulário cadastrado.</p>')+forms.map((f,i)=>'<article class="pf-card pf-line"><div><div class="pf-tag">'+fmt(f.date)+(f.open?'':' · Encerrado')+'</div><h3>'+esc(f.title)+'</h3><p>'+f.count+' resposta(s)</p></div><div class="pf-actions"><button data-qr="'+i+'">QR Code</button><button data-report="'+i+'">Relatório</button><button data-toggle="'+i+'">'+(f.open?'Encerrar':'Reabrir')+'</button></div></article>').join(''))
+  const session=await window.parent.PINC_FORM_SESSION
+  token=session?.token||''
+  let forms=[],notice=session?.error||'Entre novamente na Gestão para publicar.'
+  if(token){
+   try{forms=await api('list',{kind});notice=''}
+   catch(e){notice=e.message;token=''}
+  }
+  const saved=drafts(kind)
+  const queue=saved.map((d,i)=>'<article class="pf-card pf-line"><div><div class="pf-tag">Rascunho neste aparelho · '+fmt(d.date)+'</div><h3>'+esc(d.title)+'</h3></div><button data-draft="'+i+'">'+(token?'Revisar e publicar':'Editar rascunho')+'</button></article>').join('')
+  panel(root,kind,'<div class="pf-line"><div><h2>'+names[kind]+'</h2><p>'+(kind==='PR'?'Uma lista e um QR Code por dia de integração.':'Formulários anônimos com perguntas personalizadas.')+'</p></div><div class="pf-actions"><button data-refresh>Atualizar</button><button class="pf-primary" data-new>+ '+(kind==='PR'?'Nova presença':'Nova pesquisa')+'</button></div></div>'+msg+(notice?'<p class="pf-card">'+esc(notice)+' Você pode criar rascunhos neste aparelho. A publicação e o QR Code dependem da conexão autorizada.</p>':'')+queue+(notice||forms.length||saved.length?'':'<p class="pf-card">Nenhum formulário cadastrado.</p>')+forms.map((f,i)=>'<article class="pf-card pf-line"><div><div class="pf-tag">'+fmt(f.date)+(f.open?'':' · Encerrado')+'</div><h3>'+esc(f.title)+'</h3><p>'+f.count+' resposta(s)</p></div><div class="pf-actions"><button data-qr="'+i+'">QR Code</button><button data-report="'+i+'">Relatório</button><button data-toggle="'+i+'">'+(f.open?'Encerrar':'Reabrir')+'</button></div></article>').join(''))
   bind(root,'[data-refresh]',()=>open(root,kind))
   bind(root,'[data-new]',()=>create(root,kind))
+  saved.forEach((d,i)=>bind(root,'[data-draft="'+i+'"]',()=>create(root,kind,d)))
   forms.forEach((f,i)=>{
    bind(root,'[data-qr="'+i+'"]',()=>qr(root,f))
    bind(root,'[data-report="'+i+'"]',()=>report(root,f))
@@ -145,7 +175,6 @@ async function open(root,kind){
    })
   })
  }catch(e){
-  if(!token)return open(root,kind)
   panel(root,kind,back+'<p class="pf-msg">'+esc(e.message)+'</p>')
  }
 }

@@ -2,8 +2,9 @@
 const {onRequest}=require('firebase-functions/v2/https')
 const {initializeApp}=require('firebase-admin/app')
 const {getFirestore}=require('firebase-admin/firestore')
-const {scryptSync,timingSafeEqual,randomBytes}=require('node:crypto')
+const {timingSafeEqual,randomBytes}=require('node:crypto')
 const {definition,submit,check,today,digest,field}=require('./forms')
+const {account}=require('./accounts')
 const QR=require('qrcode')
 initializeApp()
 const db=getFirestore(),forms=db.collection('pincForms')
@@ -22,14 +23,19 @@ async function admin(req,b){
    check(record.n<6,'Aguarde um minuto e tente novamente.',429)
    tx.set(limit,{...record,n:record.n+1})
   })
-  check(typeof b.password==='string'&&b.password.length<=256&&timingSafeEqual(scryptSync(b.password,user.salt,64),Buffer.from(user.hash,'hex')),'Senha de formulários incorreta.',401)
+  const current=await account(db,uid)
+  check(current&&current.username===user.username&&current.level===user.level&&digest(current.passwordHash)===user.fingerprint,'A autorização da Gestão precisa ser atualizada.',403)
+  const hash=digest((current.salt||uid)+'|'+b.password)
+  check(typeof b.password==='string'&&b.password.length>0&&b.password.length<=256&&current.passwordHash.length===hash.length&&timingSafeEqual(Buffer.from(hash),Buffer.from(current.passwordHash)),'Sessão da Gestão inválida.',401)
   const token=randomBytes(32).toString('hex')
-  await ref.collection('sessions').doc(digest(token)).set({until:Date.now()+1800000,version:user.salt})
+  await ref.collection('sessions').doc(digest(token)).set({until:Date.now()+28800000,version:user.salt})
   return {token}
  }
  const token=req.get('Authorization')?.slice(7)||''
  const session=token&&(await ref.collection('sessions').doc(digest(token)).get()).data()
  check(session?.until>Date.now()&&session.version===user.salt,'Confirme seu acesso novamente.',401)
+ const current=await account(db,uid)
+ check(current&&current.level===user.level&&current.username===user.username&&digest(current.passwordHash)===user.fingerprint,'Sessão da Gestão encerrada.',401)
  return null
 }
 async function route(req){
@@ -41,8 +47,15 @@ async function route(req){
  }
  if(b.action==='create'){
   const f=definition(b)
-  await forms.doc(f.id).create(f)
-  return f
+  check(typeof b.draftId==='string'&&/^[a-f0-9-]{36}$/.test(b.draftId),'Rascunho inválido.')
+  const request=db.collection('formRequests').doc(digest(b.uid+'|'+b.draftId))
+  return db.runTransaction(async tx=>{
+   const existing=(await tx.get(request)).data()
+   if(existing)return (await tx.get(forms.doc(existing.id))).data()
+   tx.create(forms.doc(f.id),f)
+   tx.create(request,{id:f.id})
+   return f
+  })
  }
  if(b.action==='list'){
   const rows=await forms.where('kind','==',b.kind).get()

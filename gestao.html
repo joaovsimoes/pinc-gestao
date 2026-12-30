@@ -955,7 +955,7 @@ function hydrateRooms(){
 }
 function receiveRoomDirectory(data){
  const r=data?.agenda?._anpRoomsV1;
- if(!r||r.revision<=(roomDirectory?.revision||0))return false;
+ if(!r||!Array.isArray(r.active)||!Number.isSafeInteger(r.revision)||r.revision<=(roomDirectory?.revision||0))return false;
  roomDirectory=structuredClone(r);registryRoom=null;hydrateRooms();showRoomForecast();return true
 }
 function roomSnapshot(data){
@@ -978,35 +978,53 @@ function roomConnectionMessage(){
  if(roomFeedCode==='unauthenticated'||String(roomFeedCode).startsWith('auth/'))return 'Não foi possível validar a sessão do PINC.';
  if(roomFeedState==='error')return 'Não foi possível consultar as salas ('+roomFeedCode+').';
  if(roomFeedState==='ready'&&!roomDirectory)return 'Conferindo os cadastros anteriores…';
+ if(roomFeedCode==='timeout')return 'A consulta das salas demorou mais que o esperado. Verifique a conexão e tente novamente.';
  if(roomFeedState==='cached')return 'Aguardando confirmação do servidor.';
  return 'Consultando as salas…'
 }
 function startEmptyRoomFeed(){
  receiveRoomDirectory({agenda:{_anpRoomsV1:{revision:1,enabled:false,active:[],details:{}}}})
 }
-function monitorRooms(){
- if(!sharedDb||!sharedAuthUser)return;
- if(roomFeedStop)roomFeedStop();
- const token=++roomFeedToken;
- roomFeedState='loading';roomFeedCode='';clearTimeout(roomFeedTimer);
- roomFeedTimer=setTimeout(()=>{if(token===roomFeedToken&&roomFeedState==='loading'){roomFeedState='cached';renderSalas()}},9000);
+function monitorRooms(token){
+ if(token!==roomFeedToken)return;
+ if(!sharedDb||!sharedAuthUser)throw Error('Sessão indisponível');
+ const legacy=sharedDb.collection('pincShared').doc('core').get({source:'server'}).then(snap=>snap.data()?.agenda?._anpRoomsV1).catch(()=>null);
+ let generation=0;
  const query=sharedDb.collection('pincLocks').where('type','==','pincAnpRoomsV2');
- roomFeedStop=query.onSnapshot({includeMetadataChanges:true},snap=>{
+ roomFeedStop=query.onSnapshot({includeMetadataChanges:true},async snap=>{
   if(token!==roomFeedToken||snap.metadata.hasPendingWrites)return;
+  const current=++generation;
   if(snap.metadata.fromCache){roomFeedState='cached';renderSalas();return}
-  clearTimeout(roomFeedTimer);
+  try{
   const newest=snap.docs.map(d=>d.data().directory).filter(d=>d&&Array.isArray(d.active)&&Number.isSafeInteger(d.revision)).sort((a,b)=>b.revision-a.revision)[0];
-  roomFeedState='ready';roomFeedCode='';
-  if(newest)receiveRoomDirectory({agenda:{_anpRoomsV1:newest}});
-  else if(!roomDirectory&&(roomOffline||sharedReady))startEmptyRoomFeed();
-  if(roomDirectory){hydrateRooms();saveLocalSharedSnapshot();refreshRooms()}else renderSalas()
- },e=>{if(token===roomFeedToken)roomFeedFailure(e)})
+  const old=newest||roomDirectory?null:await Promise.race([legacy,new Promise(resolve=>setTimeout(()=>resolve(null),3500))]);
+  if(current!==generation||token!==roomFeedToken)return;
+  clearTimeout(roomFeedTimer);
+  const candidate=newest||old;
+  if(candidate&&Array.isArray(candidate.active)&&Number.isSafeInteger(candidate.revision))receiveRoomDirectory({agenda:{_anpRoomsV1:candidate}});
+  if(!roomDirectory){
+   const previous=S.agendasByLocation?.['Anápolis']?.rooms||S.agenda?.rooms;
+   if(catalog(previous).length&&Array.isArray(previous.active)){
+    roomDirectory=roomOnlyRecord({...previous,revision:1})
+   }else startEmptyRoomFeed()
+  }
+  roomFeedState='ready';roomFeedCode='';hydrateRooms();renderSalas();
+  if(sharedReady){saveLocalSharedSnapshot();refreshRooms()}
+  }catch(err){console.warn('Salas',err);roomFeedFailure(err)}
+ },e=>{if(token===roomFeedToken){generation++;clearTimeout(roomFeedTimer);roomFeedFailure(e)}})
 }
 async function retryRooms(){
- if(sharedInitPromise)return;
- roomFeedCode='';roomFeedState='loading';renderSalas();
- if(!sharedReady||!sharedDb||!sharedAuthUser){await initSharedCloud();return}
- try{await sharedAuthUser.getIdToken(true);monitorRooms()}catch(e){roomFeedFailure(e)}
+ const token=++roomFeedToken;
+ clearTimeout(roomFeedTimer);roomFeedStop?.();roomFeedStop=null;
+ roomFeedCode='';roomFeedState='loading';
+ roomFeedTimer=setTimeout(()=>{
+  if(token===roomFeedToken&&roomFeedState!=='ready'){roomFeedState='cached';roomFeedCode='timeout';renderSalas()}
+ },10000);
+ try{
+  renderSalas();
+  if(!await ensureStarsFeedCloud())throw Object.assign(Error('Sessão indisponível'),{code:'unauthenticated'});
+  if(token===roomFeedToken)monitorRooms(token)
+ }catch(e){if(token===roomFeedToken){clearTimeout(roomFeedTimer);roomFeedFailure(e)}}
 }
 function roomOnlyRecord(r){
  const clean={revision:r.revision,enabled:!!r.enabled,active:[...r.active],details:{}};
@@ -1030,7 +1048,7 @@ async function commitRoomDirectory(r,change){
    tx.set(ref,{type:'pincAnpRoomsV2',location:loc,ownerUid:sharedAuthUser.uid,directory,createdAt:firebase.firestore.FieldValue.serverTimestamp()})
   });
   receiveRoomDirectory({agenda:{_anpRoomsV1:directory}});
-  if(change&&S.currentLocation===loc){
+  if(change&&sharedReady&&S.currentLocation===loc){
    distributeRows(sortedRooms(),directory,false);registryRoom=null;syncAbsents();
    if(sharedReady)scheduleSharedSync()
   }
@@ -1064,6 +1082,7 @@ async function connectSharedCore(){
     if(!firebase.apps.length)firebase.initializeApp(PINC_FIREBASE_CONFIG);
     const auth=firebase.auth();if(!auth.currentUser)await auth.signInAnonymously();
     sharedAuthUser=auth.currentUser;sharedDb=firebase.firestore();sharedRef=sharedDb.collection('pincShared').doc('core');
+    if(!roomFeedState||roomFeedState==='error')retryRooms();
     const cloud=await readRegistryServer();
     const local=structuredClone(S.participants||[]);
     const remote=cloud.participants||[];
@@ -1072,7 +1091,7 @@ async function connectSharedCore(){
     const preserved=registryMap([...remote,...registryRecoveryRows()]);
     if(local.some(p=>!preserved.has(registryKey(p))))throw Error('Cópia local indisponível');
     applySharedCore({...cloud,participants:remote,absents:cloud.absents||registryAbsents(remote)});
-    try{receiveRoomDirectory(cloud);monitorRooms()}catch(err){console.warn('Salas',err)}
+    try{receiveRoomDirectory(cloud);if(roomFeedState==='error')retryRooms()}catch(err){console.warn('Salas',err)}
     sharedReady=true;roomOffline=false;if(!roomDirectory&&roomFeedState==='ready')startEmptyRoomFeed();renderSalas();registrySyncLabel('Base online conectada');updateRegistryRecoveryButton();
     if(!cloud?.welcomeSchedule&&/\d{2}:\d{2}/.test(JSON.stringify(S.welcomeSchedule||{})))lastSharedSignature='';
     if(!lastSharedSignature)scheduleSharedSync();
@@ -1182,11 +1201,11 @@ if(syncChannel)syncChannel.onmessage=e=>{consumeManagementState(e.data);renderAg
 window.addEventListener('storage',e=>{if((e.key===STORAGE||e.key===BACKUP_STORAGE)&&e.newValue){consumeManagementState(JSON.parse(e.newValue));renderAgenda();renderReports();renderWelcome()}});
 window.addEventListener('beforeunload',()=>persist({broadcast:false}));
 window.addEventListener('offline',()=>registrySyncLabel('Conexão indisponível'));
-window.addEventListener('online',()=>{if(sharedReady){registrySyncLabel('Conectando à base online...');flushSharedSync();if(agendaVersions.has(S.currentLocation))scheduleAgendaRealtime();else loadLocationAgendaFromCloud(S.currentLocation).then(()=>{renderAgenda();scheduleAgendaRealtime()});if(roomFeedState!=='ready')monitorRooms()}else initSharedCloud()});
+window.addEventListener('online',()=>{if(sharedReady){registrySyncLabel('Conectando à base online...');flushSharedSync();if(agendaVersions.has(S.currentLocation))scheduleAgendaRealtime();else loadLocationAgendaFromCloud(S.currentLocation).then(()=>{renderAgenda();scheduleAgendaRealtime()});if(roomFeedState!=='ready')retryRooms()}else initSharedCloud()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.querySelector('#registros.view.active,#acolhimento.view.active'))refreshRegistryOnline(false)});
 window.addEventListener('pageshow',()=>{if(document.querySelector('#registros.view.active,#acolhimento.view.active'))refreshRegistryOnline(false)});
 function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2300)}
-document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='salas'){renderSalas();refreshRegistryOnline(false)}if(b.dataset.view==='registros'){renderAbs();refreshRegistryOnline(false)}if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome();refreshRegistryOnline(false)}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.view).classList.add('active');if(b.dataset.view==='salas'){renderSalas();if(!roomFeedState||roomFeedState==='error'||roomFeedState==='cached')retryRooms();refreshRegistryOnline(false)}if(b.dataset.view==='registros'){renderAbs();refreshRegistryOnline(false)}if(b.dataset.view==='calendario')renderPincDays();if(b.dataset.view==='acolhimento'){renderWelcomeStarOptions();renderWelcome();refreshRegistryOnline(false)}if(b.dataset.view==='stars-cadastro')initPortalRegistration();if(b.dataset.view==='relatorios')renderReports();if(b.dataset.view==='configuracoes')renderSettingsLists();})
 
 var anpRoom, registryRoom;
 function roomsEnabled(){return !!roomDirectory&&participantLocationKey(S.currentLocation)==='anapolis' && S.agenda?.rooms?.enabled}
@@ -1212,9 +1231,10 @@ function renderSalas(){hydrateRooms();
  if(participantLocationKey(S.currentLocation)!=='anapolis'){host.innerHTML='<div class="card">O cadastro de salas está disponível para Efetivos de Anápolis.</div>';return}
  const connected=roomFeedState==='ready';
  const retry='<button class="btn secondary" onclick="retryRooms()">Tentar novamente</button>';
- if(!roomDirectory){host.innerHTML='<div class="card plan-box" role="status">'+esc(roomConnectionMessage())+' '+retry+'</div>';return}
+ const cached=S.agendasByLocation?.['Anápolis']?.rooms||S.agenda?.rooms;
+ if(!roomDirectory&&!catalog(cached).length){host.innerHTML='<div class="card plan-box" role="status">'+esc(roomConnectionMessage())+' '+retry+'</div>';return}
  const notice=!connected?'<div class="plan-box" role="status">'+esc(roomConnectionMessage())+' Exibindo a última versão recebida. '+retry+'</div>':!sharedReady||roomOffline?'<div class="plan-box" role="status">Salas conectadas. Os registros de pessoas ainda não foram sincronizados. As contagens podem estar desatualizadas. '+retry+'</div>':'';
- const r=S.agenda.rooms||{},ids=catalog(r),active=roomIds(r),people=sortedRooms(),total=active.reduce((sum,k)=>sum+(Number(r['cap'+k])||0),0);
+ const r=roomDirectory||cached||{},ids=catalog(r),active=roomIds(r),people=sortedRooms(),total=active.reduce((sum,k)=>sum+(Number(r['cap'+k])||0),0);
  const pending=people.filter(p=>!active.includes(p.room)).length;
  host.innerHTML=`${notice}<div class="sr-head"><div><small>ANÁPOLIS &nbsp; / &nbsp; EFETIVOS</small><h2>Salas de integração</h2><small>${connected?'Salas online · Atualização automática':'Visualização da última versão'}</small></div><button class="btn primary" ${connected?'':'disabled'} onclick="editRoom()">＋ Cadastrar sala</button></div>
  ${plannedRoomBanner()}<div class="sr-stats">${[['Salas ativas',active.length],['Vagas',total],['Participantes',people.length],['Sem sala',pending]].map(([label,n])=>`<div><small>${label}</small><b>${n}</b></div>`).join('')}</div>
@@ -2418,4 +2438,4 @@ document.querySelectorAll('.content>.view').forEach(section=>sectionWatcher.obse
 syncSectionName();
 renderLocationSelect();applyManagementAccessProfile();window.PINC_PROFILE?.init();hydrateSettings();window.PINC_REFRESH_NOTIFICATION_BADGE(parent?.PINC_NOTIFICATION_COUNT?.()||0);renderAgenda();renderAbs();renderReports();renderSettingsLists();setInterval(renderLiveProgress,1000);setInterval(renderReports,1500);initSharedCloud();initPortalRegistration();initPincDays();setInterval(()=>{if(document.querySelector("#calendario.view.active"))renderPincDays()},60000);
 </script><script src="/pinc-kits.js?v=20261211-1"></script><script src="/pinc-mobile.js?v=20261202-3"></script>
-<script src="/formularios.js?v=1"></script></body></html>
+<script src="/formularios.js?v=2"></script></body></html>

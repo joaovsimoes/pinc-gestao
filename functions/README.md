@@ -10,20 +10,12 @@ node --test functions/forms.test.js
 firebase deploy --only functions:pincForms,hosting --project pinc-gestao
 ```
 
-A tela dedicada informa o ID da conta de Gestão. Confirme o ID e o perfil em fonte administrativa confiável antes de autorizar. Não conceda acesso com base apenas no ID informado pelo solicitante. A senha de formulários é independente. Não use a senha do portal. Em Bash, para habilitar ou trocar a senha, use o nível 5 para Master ou 4 para Hub.
+Os gestores usam o login normal do PINC. O serviço valida a identidade e o perfil a cada solicitação. Como a coleção antiga de acessos aceita gravações de clientes, confirme com o responsável, por fonte confiável, o ID, nome de usuário e nível (4 ou 5) antes de vincular cada conta. Com as credenciais administrativas, execute na raiz do projeto:
 
-```bash
-read -rp 'ID confirmado da Gestão: ' manager
-read -rp 'Nível confirmado (4 ou 5): ' level
-read -rsp 'Nova senha de formulários (mínimo 12 caracteres): ' pass
-printf '%s' "$pass" | node functions/manager.js "$manager" "$level"
-unset pass
-```
+    node functions/manager.js ID USUARIO NIVEL
 
-Ao desativar ou rebaixar a conta na Gestão, revogue também a autorização no serviço de formulários. A remoção e a troca de senha invalidam as sessões anteriores.
+Não forneça nenhuma senha ao script. Repita após uma redefinição de senha ou mudança de perfil. Para revogar imediatamente, execute:
 
-```bash
-node functions/manager.js "$manager" off
-```
+    node functions/manager.js ID off
 
 Teste com dados fictícios nas duas rotas, em outro aparelho, antes de coletar CPFs. Confira o download e a leitura dos PNGs e a exportação de planilhas. A pesquisa registra somente respostas e código no documento. Evite perguntas identificáveis. Os logs técnicos da infraestrutura podem conter metadados de conexão. Defina os prazos de retenção dos dados, relatórios e logs com o administrador responsável.

@@ -1,17 +1,17 @@
-// Executar somente em um terminal administrativo com credenciais do projeto.
+// Autorizar a identidade já existente sem criar outra senha.
 const {initializeApp}=require('firebase-admin/app')
 const {getFirestore}=require('firebase-admin/firestore')
-const {randomBytes,scryptSync}=require('node:crypto')
+const {randomUUID}=require('node:crypto')
 const {digest}=require('./forms')
+const {account}=require('./accounts')
 initializeApp({projectId:'pinc-gestao'})
 async function run(){
- const [id,role]=process.argv.slice(2)
- if(!id||!['4','5','off'].includes(role))throw Error('Informe o ID de Gestão e o nível 4, 5 ou off.')
- const ref=getFirestore().collection('formManagers').doc(digest(id.trim()))
- if(role==='off'){await ref.delete();return}
- const password=require('fs').readFileSync(0,'utf8').replace(/[\r\n]+$/,'')
- if(password.length<12||password.length>256)throw Error('Use de 12 a 256 caracteres.')
- const salt=randomBytes(24).toString('hex')
- await ref.set({level:Number(role),active:true,salt,hash:scryptSync(password,salt,64).toString('hex')})
+ const [uid,username,level]=process.argv.slice(2)
+ if(!uid||!username)throw Error('Informe ID e usuário da Gestão ou ID e off.')
+ const db=getFirestore(),ref=db.collection('formManagers').doc(digest(uid))
+ if(username==='off')return ref.delete()
+ const current=await account(db,uid)
+ if(!current||current.username!==username||current.level!==Number(level))throw Error('Verifique a identidade e o perfil da Gestão.')
+ await ref.set({level:current.level,active:true,username,salt:randomUUID(),fingerprint:digest(current.passwordHash)})
 }
-run().then(()=>console.log('Acesso atualizado.')).catch(e=>{console.error(e.message);process.exitCode=1})
+run().then(()=>console.log('Autorização atualizada.')).catch(e=>{console.error(e.message);process.exitCode=1})
