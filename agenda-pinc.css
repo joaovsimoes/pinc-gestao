@@ -1,9 +1,9 @@
 /* Agenda */
 body .app .main{background:#eef1f9;color:#171c34}
-body .app .topbar{background:linear-gradient(110deg,#3c0758,#6200a6);color:#fff;min-height:72px;height:auto;padding:12px clamp(16px,2vw,36px);gap:14px;flex-wrap:wrap}
+body .app > .main > header.topbar{background:#440767 linear-gradient(110deg,#3c0758,#6200a6);border-bottom:0;color:#fff;min-height:72px;height:auto;padding:12px clamp(16px,2vw,36px);gap:14px;flex-wrap:wrap}
 .topbar .ag-person,.ag-path{display:none}
-body .app .topbar>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px 30px}
-body .app .topbar h1{font-size:clamp(16px,1.22vw,21px);color:white;font-weight:450;letter-spacing:-.02em;margin:0}
+body .app > .main > header.topbar>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:6px 30px}
+body .app > .main > header.topbar h1{font-size:clamp(16px,1.22vw,21px);color:white;font-weight:450;letter-spacing:-.02em;margin:0}
 #agendaViewPath{font-weight:750;display:none}
 body .app #agendaViewPath{display:inline}
 body .app #cloudState{color:#ffe084;margin:0;font-size:14px}
@@ -105,10 +105,10 @@ body .app #cloudState{font-size:12px}
 #agenda #agendaList .cell strong{font-size:14px}
 #agenda #agendaList .stage-name>.pinc-stage-status{display:flex!important;width:fit-content}
 }
-body .app .topbar{min-height:62px;padding-block:9px}
-body .app .topbar h1{font-size:16px}
+body .app > .main > header.topbar{min-height:62px;padding-block:9px}
+body .app > .main > header.topbar h1{font-size:16px}
 body .app #cloudState{font-size:12px}
-body .app .topbar #agendaViewPath{white-space:pre-wrap}
+body .app > .main > header.topbar #agendaViewPath{white-space:pre-wrap}
 body .app .sidebar .nav b{font-size:13px}
 body .app .main .content .view .page-head h2,#agenda .page-head h2{font-size:23px;line-height:1.25}
 body .app .content .view .page-head p,#agenda #pincAgendaContext{font-size:13px}
