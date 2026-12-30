@@ -66,7 +66,7 @@
 .pinc-window-bar{
   display:none;position:fixed;inset:0 0 auto 0;width:100%;
   height:env(titlebar-area-height, 42px);
-  background:#090909;z-index:18000;-webkit-app-region:drag
+  background:#fff;color:#111;z-index:18000;-webkit-app-region:drag
 }
 .pinc-window-home{
   position:absolute;left:calc(env(titlebar-area-x, 0px) + 13px);top:50%;
@@ -76,11 +76,12 @@
   display:flex;align-items:center;justify-content:center;
   padding:0;cursor:pointer;-webkit-app-region:no-drag
 }
-.pinc-window-home:hover{background:transparent}
+.pinc-window-home{color:inherit;border-radius:8px}
+.pinc-window-home:hover{background:#f2f2f2}
 .pinc-window-home:focus-visible{outline:2px solid #c99cff;outline-offset:2px}
 .pinc-window-logo{display:block;width:34px;height:34px;max-width:100%;max-height:100%;object-fit:contain}
 @media(display-mode:window-controls-overlay){
-  /* Evita que o iframe da Gestão fique atrás da faixa preta e deixe uma
+  /* Evita que o iframe da Gestão fique atrás da barra superior e deixe uma
      faixa vazia na parte inferior da janela do aplicativo. */
   :root{--pinc-titlebar-safe-height:max(42px,env(titlebar-area-height, 0px))}
   .pinc-window-bar{display:block;height:var(--pinc-titlebar-safe-height)}
